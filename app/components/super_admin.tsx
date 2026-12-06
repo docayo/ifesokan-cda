@@ -1,7 +1,7 @@
-﻿"use client";
+"use client";
 import { useState, useEffect } from "react";
 
-export default function SuperAdminTab() {
+export default function SuperAdminTab({ user }: { user: any }) {
   const [settings, setSettings] = useState<any>({});
   const [msg, setMsg] = useState("");
   const [residents, setResidents] = useState<any[]>([]);
@@ -11,6 +11,10 @@ export default function SuperAdminTab() {
   const d = new Date();
   const currentPasscode = String(d.getMonth() + 1).padStart(2, '0') + d.getFullYear();
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://yourdomain.com';
+
+  // Permissions checks
+  const canManageSettings = user?.role === "SUPER_ADMIN" || user?.role === "CHAIRMAN" || user?.permissions?.settings?.w === true;
+  const canManageExceptions = user?.role === "SUPER_ADMIN" || user?.role === "CHAIRMAN" || user?.permissions?.super_admin?.w === true;
 
   useEffect(() => {
     fetch("/api/settings").then(r => r.json()).then(d => {
@@ -53,73 +57,79 @@ export default function SuperAdminTab() {
       
       {msg && <p className="text-green-400 font-bold bg-green-900/30 p-2 rounded border border-green-500">{msg}</p>}
 
-      {/* MARQUEE EDITOR - Standalone */}
-      <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
-        <h3 className="font-black text-amber-300">Marquee Editor (Shows on All Pages)</h3>
-        <textarea rows={3} value={settings.marquee_text || ""} onChange={e => setSettings({...settings, marquee_text: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
-        <button onClick={() => save('marquee_text')} className="bg-amber-600 hover:bg-amber-500 text-white font-black px-4 py-2 rounded shadow uppercase text-xs">Save Marquee Only</button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
-          <h3 className="font-black text-amber-300">Financial Settings</h3>
-          <label className="block text-xs">Monthly Due (â‚¦)</label>
-          <input type="number" value={settings.monthly_due || "1300"} onChange={e => setSettings({...settings, monthly_due: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
-          
-          <label className="block text-xs mt-2">Debtors Due Date (YYYY-MM-DD)</label>
-          <input type="date" value={settings.due_date || "2026-12-31"} onChange={e => setSettings({...settings, due_date: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
-        </div>
-
-        <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
-          <h3 className="font-black text-red-400">Public Debtors List (/olode)</h3>
-          <p className="text-xs text-gray-400">Toggle this to publish or hide the public debtors list.</p>
-          <button onClick={() => setSettings({...settings, publish_debtors: settings.publish_debtors === 'true' ? 'false' : 'true'})} className={"w-full py-2 font-black uppercase rounded " + (settings.publish_debtors === 'true' ? 'bg-green-600 text-white' : 'bg-red-600 text-white')}>
-            {settings.publish_debtors === 'true' ? "Published (Click to Hide)" : "Hidden (Click to Publish)"}
-          </button>
-          
-          <button onClick={loadExceptions} className="w-full py-2 mt-2 bg-gray-700 text-white font-black uppercase rounded hover:bg-gray-600">Manage Debtor Exceptions</button>
-        </div>
-      </div>
-
-      {showExceptions && (
-        <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
-          <h3 className="font-black text-amber-300">Debtor Exceptions (Grouped by Street)</h3>
-          <p className="text-xs text-gray-400 mb-2">Check a box to hide this resident from the public /olode list.</p>
-          
-          <div className="max-h-96 overflow-y-auto border border-gray-700 rounded p-2 bg-black space-y-2">
-            {Object.entries(
-              [...residents].sort((a, b) => {
-                if (a.line !== b.line) return a.line.localeCompare(b.line);
-                const numA = parseInt(a.residentId.replace(/\D/g, '')) || 9999;
-                const numB = parseInt(b.residentId.replace(/\D/g, '')) || 9999;
-                if (numA !== numB) return numA - numB;
-                return a.residentId.localeCompare(b.residentId);
-              }).reduce((groups: Record<string, any[]>, r) => {
-                const street = r.streetName || "Unknown Street";
-                if (!groups[street]) groups[street] = [];
-                groups[street].push(r);
-                return groups;
-              }, {})
-            ).map(([street, group]) => (
-              <details key={street} className="border border-gray-600 rounded bg-gray-900">
-                <summary className="p-3 cursor-pointer font-black text-amber-300 uppercase hover:bg-gray-800 select-none">
-                  {street} ({group.length} Houses)
-                </summary>
-                <div className="p-2 space-y-1 bg-black border-t border-gray-700">
-                  {group.map(r => (
-                    <label key={r.id} className="flex items-center space-x-3 p-2 hover:bg-gray-800 rounded cursor-pointer border-b border-gray-800 last:border-0">
-                      <input type="checkbox" checked={exceptions.includes(r.id)} onChange={() => toggleException(r.id)} className="w-4 h-4 text-amber-500 rounded" />
-                      <span className="text-white font-bold">{r.houseName || r.residentName}</span>
-                      <span className="text-gray-400 text-xs">({r.houseNumber || r.residentId})</span>
-                    </label>
-                  ))}
-                </div>
-              </details>
-            ))}
+      {canManageSettings && (
+        <>
+          <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
+            <h3 className="font-black text-amber-300">Marquee Editor (Shows on All Pages)</h3>
+            <textarea rows={3} value={settings.marquee_text || ""} onChange={e => setSettings({...settings, marquee_text: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
+            <button onClick={() => save('marquee_text')} className="bg-amber-600 hover:bg-amber-500 text-white font-black px-4 py-2 rounded shadow uppercase text-xs">Save Marquee Only</button>
           </div>
-        </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
+              <h3 className="font-black text-amber-300">Financial Settings</h3>
+              <label className="block text-xs">Monthly Due (₦)</label>
+              <input type="number" value={settings.monthly_due || "1300"} onChange={e => setSettings({...settings, monthly_due: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
+              
+              <label className="block text-xs mt-2">Debtors Due Date (YYYY-MM-DD)</label>
+              <input type="date" value={settings.due_date || "2026-12-31"} onChange={e => setSettings({...settings, due_date: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
+            </div>
+
+            <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
+              <h3 className="font-black text-red-400">Public Debtors List (/olode)</h3>
+              <p className="text-xs text-gray-400">Toggle this to publish or hide the public debtors list.</p>
+              <button onClick={() => setSettings({...settings, publish_debtors: settings.publish_debtors === 'true' ? 'false' : 'true'})} className={"w-full py-2 font-black uppercase rounded " + (settings.publish_debtors === 'true' ? 'bg-green-600 text-white' : 'bg-red-600 text-white')}>
+                {settings.publish_debtors === 'true' ? "Published (Click to Hide)" : "Hidden (Click to Publish)"}
+              </button>
+              
+              {canManageExceptions && (
+                <button onClick={loadExceptions} className="w-full py-2 mt-2 bg-gray-700 text-white font-black uppercase rounded hover:bg-gray-600">Manage Debtor Exceptions</button>
+              )}
+            </div>
+          </div>
+
+          {showExceptions && canManageExceptions && (
+            <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
+              <h3 className="font-black text-amber-300">Debtor Exceptions (Grouped by Street)</h3>
+              <div className="max-h-96 overflow-y-auto border border-gray-700 rounded p-2 bg-black space-y-2">
+                {Object.entries(
+                  [...residents].sort((a, b) => {
+                    if (a.line !== b.line) return a.line.localeCompare(b.line);
+                    const numA = parseInt(a.residentId.replace(/\D/g, '')) || 9999;
+                    const numB = parseInt(b.residentId.replace(/\D/g, '')) || 9999;
+                    if (numA !== numB) return numA - numB;
+                    return a.residentId.localeCompare(b.residentId);
+                  }).reduce((groups: Record<string, any[]>, r) => {
+                    const street = r.streetName || "Unknown Street";
+                    if (!groups[street]) groups[street] = [];
+                    groups[street].push(r);
+                    return groups;
+                  }, {})
+                ).map(([street, group]) => (
+                  <details key={street} className="border border-gray-600 rounded bg-gray-900">
+                    <summary className="p-3 cursor-pointer font-black text-amber-300 uppercase hover:bg-gray-800 select-none">
+                      {street} ({group.length} Houses)
+                    </summary>
+                    <div className="p-2 space-y-1 bg-black border-t border-gray-700">
+                      {group.map(r => (
+                        <label key={r.id} className="flex items-center space-x-3 p-2 hover:bg-gray-800 rounded cursor-pointer border-b border-gray-800 last:border-0">
+                          <input type="checkbox" checked={exceptions.includes(r.id)} onChange={() => toggleException(r.id)} className="w-4 h-4 text-amber-500 rounded" />
+                          <span className="text-white font-bold">{r.houseName || r.residentName}</span>
+                          <span className="text-gray-400 text-xs">({r.houseNumber || r.residentId})</span>
+                        </label>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button onClick={() => save()} className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase rounded shadow-lg">Save All Super Admin Settings</button>
+        </>
       )}
 
+      {/* System URLs - Visible to everyone with access to this page */}
       <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
         <h3 className="font-black text-amber-300">System URLs & Passcodes</h3>
         <ul className="space-y-2 text-xs text-gray-300 font-mono break-all">
@@ -130,8 +140,6 @@ export default function SuperAdminTab() {
           </li>
         </ul>
       </div>
-
-      <button onClick={() => save()} className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase rounded shadow-lg">Save All Super Admin Settings</button>
     </div>
   );
 }

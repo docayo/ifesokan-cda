@@ -54,8 +54,9 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
         {tab === "search" && <SearchTab user={user} />}
         {tab === "arrears" && <ArrearsTab />}
         {tab === "chairman" && <ChairmanTab user={user} />}
-        {tab === "superadmin" && <SuperAdminTab />}
+        {tab === "superadmin" && <SuperAdminTab user={user} />}
       </section>
     </div>
   );
 }
+
