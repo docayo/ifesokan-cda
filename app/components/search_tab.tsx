@@ -14,16 +14,11 @@ export default function SearchTab({ user }: { user: any }) {
   useEffect(() => {
     const loadLocal = async () => {
       let localData = await db.residents.toArray();
-      
-      // If cache is empty, fetch from Supabase
       if (localData.length === 0) {
         localData = await refreshLocalCache();
       }
-      
       setResults(localData || []);
       setLoading(false);
-      
-      // Background sync
       refreshLocalCache().then((newData) => {
         if (newData) setResults(newData);
       });
@@ -69,10 +64,11 @@ export default function SearchTab({ user }: { user: any }) {
       operatorRole: user.role
     };
 
+    // FIXED: Use camelCase to match the Resident interface
     await db.residents.update(selectedResident.id, {
-      last_pay_date: paymentForm.paymentDate,
-      last_amount_paid: paymentForm.amountPaid,
-      paid_till: paymentForm.paidTillStatus,
+      lastPayDate: paymentForm.paymentDate,
+      lastAmountPaid: paymentForm.amountPaid,
+      paidTill: paymentForm.paidTillStatus,
       remarks: paymentForm.remarks
     });
 
