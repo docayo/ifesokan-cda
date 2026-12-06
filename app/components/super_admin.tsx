@@ -1,13 +1,16 @@
-﻿"use client";
+"use client";
 import { useState, useEffect } from "react";
 
 export default function SuperAdminTab() {
   const [settings, setSettings] = useState<any>({});
   const [msg, setMsg] = useState("");
+  const [residents, setResidents] = useState<any[]>([]);
+  const [exceptions, setExceptions] = useState<string[]>([]);
+  const [showExceptions, setShowExceptions] = useState(false);
 
-  // Dynamic Passcode calculation
   const d = new Date();
   const currentPasscode = String(d.getMonth() + 1).padStart(2, '0') + d.getFullYear();
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://yourdomain.com';
 
   useEffect(() => {
     fetch("/api/settings").then(r => r.json()).then(d => {
@@ -19,9 +22,23 @@ export default function SuperAdminTab() {
     });
   }, []);
 
-  const save = async () => {
+  const loadExceptions = () => {
+    fetch("/api/exceptions").then(r => r.json()).then(d => setExceptions(d.exceptions || []));
+    fetch("/api/residents").then(r => r.json()).then(d => setResidents(d.residents || []));
+    setShowExceptions(true);
+  };
+
+  const toggleException = async (residentId: string) => {
+    const isExcepted = exceptions.includes(residentId);
+    await fetch("/api/exceptions", { method: "POST", body: JSON.stringify({ residentId, isExcepted }) });
+    if (isExcepted) setExceptions(exceptions.filter(id => id !== residentId));
+    else setExceptions([...exceptions, residentId]);
+  };
+
+  const save = async (specificKey?: string) => {
     setMsg("Saving...");
-    const res = await fetch("/api/settings", { method: "POST", body: JSON.stringify(settings) });
+    const payload = specificKey ? { [specificKey]: settings[specificKey] } : settings;
+    const res = await fetch("/api/settings", { method: "POST", body: JSON.stringify(payload) });
     const data = await res.json();
     setMsg(data.message);
     setTimeout(() => setMsg(""), 3000);
@@ -36,12 +53,14 @@ export default function SuperAdminTab() {
       
       {msg && <p className="text-green-400 font-bold bg-green-900/30 p-2 rounded border border-green-500">{msg}</p>}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
-          <h3 className="font-black text-amber-300">Marquee Editor</h3>
-          <textarea rows={3} value={settings.marquee_text || ""} onChange={e => setSettings({...settings, marquee_text: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
-        </div>
+      {/* MARQUEE EDITOR - Standalone */}
+      <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
+        <h3 className="font-black text-amber-300">Marquee Editor (Shows on All Pages)</h3>
+        <textarea rows={3} value={settings.marquee_text || ""} onChange={e => setSettings({...settings, marquee_text: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
+        <button onClick={() => save('marquee_text')} className="bg-amber-600 hover:bg-amber-500 text-white font-black px-4 py-2 rounded shadow uppercase text-xs">Save Marquee Only</button>
+      </div>
 
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
           <h3 className="font-black text-amber-300">Financial Settings</h3>
           <label className="block text-xs">Monthly Due (₦)</label>
@@ -50,43 +69,44 @@ export default function SuperAdminTab() {
           <label className="block text-xs mt-2">Debtors Due Date (YYYY-MM-DD)</label>
           <input type="date" value={settings.due_date || "2026-12-31"} onChange={e => setSettings({...settings, due_date: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
         </div>
+
+        <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
+          <h3 className="font-black text-red-400">Public Debtors List (/olode)</h3>
+          <p className="text-xs text-gray-400">Toggle this to publish or hide the public debtors list.</p>
+          <button onClick={() => setSettings({...settings, publish_debtors: settings.publish_debtors === 'true' ? 'false' : 'true'})} className={"w-full py-2 font-black uppercase rounded " + (settings.publish_debtors === 'true' ? 'bg-green-600 text-white' : 'bg-red-600 text-white')}>
+            {settings.publish_debtors === 'true' ? "Published (Click to Hide)" : "Hidden (Click to Publish)"}
+          </button>
+          
+          <button onClick={loadExceptions} className="w-full py-2 mt-2 bg-gray-700 text-white font-black uppercase rounded hover:bg-gray-600">Manage Debtor Exceptions</button>
+        </div>
       </div>
 
-      <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
-        <h3 className="font-black text-red-400">Public Debtors List (/olode)</h3>
-        <p className="text-xs text-gray-400">Toggle this to publish or hide the public debtors list.</p>
-        <button onClick={() => setSettings({...settings, publish_debtors: settings.publish_debtors === 'true' ? 'false' : 'true'})} className={"w-full py-2 font-black uppercase rounded " + (settings.publish_debtors === 'true' ? 'bg-green-600 text-white' : 'bg-red-600 text-white')}>
-          {settings.publish_debtors === 'true' ? "Published (Click to Hide)" : "Hidden (Click to Publish)"}
-        </button>
-      </div>
+      {showExceptions && (
+        <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
+          <h3 className="font-black text-amber-300">Debtor Exceptions (Hide from /olode)</h3>
+          <div className="max-h-60 overflow-y-auto text-xs border border-gray-700 rounded p-2">
+            {residents.map(r => (
+              <label key={r.id} className="flex items-center space-x-2 p-1 border-b border-gray-800 last:border-0 cursor-pointer">
+                <input type="checkbox" checked={exceptions.includes(r.id)} onChange={() => toggleException(r.id)} />
+                <span>{r.residentName} ({r.streetName})</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
         <h3 className="font-black text-amber-300">System URLs & Passcodes</h3>
         <ul className="space-y-2 text-xs text-gray-300 font-mono break-all">
-          <li>Public Debtors: <span className="text-amber-400">https://yourdomain.com/olode</span></li>
-          <li>Directory Link: <span className="text-amber-400">https://yourdomain.com/ifesokan</span></li>
+          <li>Public Debtors: <a href={baseUrl + "/olode"} target="_blank" className="text-amber-400 hover:underline">{baseUrl}/olode</a></li>
+          <li>Directory Link: <a href={baseUrl + "/ifesokan"} target="_blank" className="text-amber-400 hover:underline">{baseUrl}/ifesokan</a></li>
           <li className="p-2 bg-gray-900 border border-gray-700 rounded mt-2">
             <strong className="text-white">Current Directory Passcode:</strong> <span className="text-xl text-green-400 font-black ml-2">{currentPasscode}</span>
           </li>
         </ul>
       </div>
 
-            <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3 mt-4">
-        <h3 className="font-black text-amber-300">Quick Links (Project URLs)</h3>
-        <ul className="space-y-2 text-xs text-gray-300 font-mono break-all">
-          <li className="p-2 bg-gray-900 rounded border border-gray-700">
-            <strong className="text-white">Main Portal:</strong> <a href="/" target="_blank" className="text-amber-400 hover:underline">https://yourdomain.com/</a>
-          </li>
-          <li className="p-2 bg-gray-900 rounded border border-gray-700">
-            <strong className="text-white">Public Debtors:</strong> <a href="/olode" target="_blank" className="text-amber-400 hover:underline">https://yourdomain.com/olode</a>
-          </li>
-          <li className="p-2 bg-gray-900 rounded border border-gray-700">
-            <strong className="text-white">Directory:</strong> <a href="/ifesokan" target="_blank" className="text-amber-400 hover:underline">https://yourdomain.com/ifesokan</a>
-          </li>
-        </ul>
-      </div>
-
+      <button onClick={() => save()} className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase rounded shadow-lg">Save All Super Admin Settings</button>
     </div>
   );
 }
-
