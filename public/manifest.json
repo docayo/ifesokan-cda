@@ -1,0 +1,20 @@
+{
+  "name": "Ifesokan CDA Portal",
+  "short_name": "Ifesokan CDA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050b14",
+  "theme_color": "#fbbf24",
+  "icons": [
+    {
+      "src": "/banner.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/banner.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
