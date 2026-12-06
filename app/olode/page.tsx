@@ -36,7 +36,7 @@ export default function Olode() {
                     <th className="p-3 border border-gray-700">Street</th>
                     <th className="p-3 border border-gray-700">House No</th>
                     <th className="p-3 border border-gray-700">House Name</th>
-                    <th className="p-3 border border-gray-700">Due Date</th>
+                    <th className="p-3 border border-gray-700">Paid Till</th><th className="p-3 border border-gray-700">Benchmark</th>
                     <th className="p-3 border border-gray-700">Months</th>
                     <th className="p-3 border border-gray-700">Amount</th>
                   </tr>
@@ -47,7 +47,7 @@ export default function Olode() {
                       <td className="p-3 border border-gray-800">{d.street}</td>
                       <td className="p-3 border border-gray-800">{d.houseNo}</td>
                       <td className="p-3 border border-gray-800">{d.houseName}</td>
-                      <td className="p-3 border border-gray-800">{d.dueDate}</td>
+                      <td className="p-3 border border-gray-800 text-green-400">{d.paidTill}</td><td className="p-3 border border-gray-800">{d.dueDate}</td>
                       <td className="p-3 border border-gray-800 text-center">{d.monthsExpected}</td>
                       <td className="p-3 border border-gray-800 text-red-400">₦{d.amountExpected.toLocaleString()}</td>
                     </tr>
@@ -61,3 +61,4 @@ export default function Olode() {
     </div>
   );
 }
+

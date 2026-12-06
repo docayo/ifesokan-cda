@@ -71,7 +71,22 @@ export default function SuperAdminTab() {
         </ul>
       </div>
 
-      <button onClick={save} className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase rounded shadow-lg">Save Super Admin Settings</button>
+            <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3 mt-4">
+        <h3 className="font-black text-amber-300">Quick Links (Project URLs)</h3>
+        <ul className="space-y-2 text-xs text-gray-300 font-mono break-all">
+          <li className="p-2 bg-gray-900 rounded border border-gray-700">
+            <strong className="text-white">Main Portal:</strong> <a href="/" target="_blank" className="text-amber-400 hover:underline">https://yourdomain.com/</a>
+          </li>
+          <li className="p-2 bg-gray-900 rounded border border-gray-700">
+            <strong className="text-white">Public Debtors:</strong> <a href="/olode" target="_blank" className="text-amber-400 hover:underline">https://yourdomain.com/olode</a>
+          </li>
+          <li className="p-2 bg-gray-900 rounded border border-gray-700">
+            <strong className="text-white">Directory:</strong> <a href="/ifesokan" target="_blank" className="text-amber-400 hover:underline">https://yourdomain.com/ifesokan</a>
+          </li>
+        </ul>
+      </div>
+
     </div>
   );
 }
+

@@ -17,13 +17,31 @@ export default function DirectoryAccess() {
       setGranted(true);
       setLoading(true);
       let localData = await db.residents.toArray();
-      if (localData.length === 0) {
-        localData = await refreshLocalCache();
-      }
+      if (localData.length === 0) localData = await refreshLocalCache();
       setResidents(localData || []);
       setLoading(false);
     } else {
       setError("Invalid Access Code");
+    }
+  };
+
+  const togglePowerCode = async (residentId: string, color: string, currentCodes: string[] = []) => {
+    const newCodes = currentCodes.includes(color) 
+      ? currentCodes.filter(c => c !== color) 
+      : [...currentCodes, color];
+    
+    // Update local state
+    setResidents(prev => prev.map(r => r.id === residentId ? { ...r, powerCodes: newCodes } : r));
+    
+    // Update IndexedDB
+    await db.residents.update(residentId, { powerCodes: newCodes });
+    
+    // Sync to Supabase
+    if (navigator.onLine) {
+      await fetch("/api/residents/powercode", {
+        method: "POST",
+        body: JSON.stringify({ id: residentId, powerCodes: newCodes })
+      });
     }
   };
 
@@ -77,15 +95,25 @@ export default function DirectoryAccess() {
                 </summary>
                 <div className="bg-gray-900 border-t border-gray-700">
                   {group.map(r => (
-                    <div key={r.id} className="p-3 border-b border-gray-800 last:border-0 hover:bg-gray-800 transition">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h4 className="font-bold text-white text-sm">{r.residentName}</h4>
-                          <p className="text-xs text-amber-100">House No: {r.houseNumber || r.residentId} | House Name: {r.houseName || 'N/A'}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs font-black text-amber-300">Paid Till: {r.paidTill}</p>
-                        </div>
+                    <div key={r.id} className="p-3 border-b border-gray-800 last:border-0 hover:bg-gray-800 transition flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                      <div>
+                        <h4 className="font-bold text-white text-sm">{r.residentName}</h4>
+                        <p className="text-xs text-amber-100">House No: {r.houseNumber || r.residentId} | House Name: {r.houseName || 'N/A'}</p>
+                        <p className="text-xs font-black text-amber-300 mt-1">Paid Till: {r.paidTill}</p>
+                      </div>
+                      
+                      <div className="flex space-x-3 bg-gray-900 p-2 rounded border border-gray-700">
+                        {["RED", "BLUE", "YELLOW"].map(color => {
+                          const isChecked = r.powerCodes?.includes(color);
+                          const colorClass = color === "RED" ? "bg-red-500" : color === "BLUE" ? "bg-blue-500" : "bg-yellow-400";
+                          return (
+                            <label key={color} className="flex flex-col items-center cursor-pointer">
+                              <div className={`w-6 h-6 rounded-full ${colorClass} border-2 ${isChecked ? 'border-white' : 'border-transparent'} mb-1 shadow`}></div>
+                              <input type="checkbox" checked={isChecked || false} onChange={() => togglePowerCode(r.id, color, r.powerCodes)} className="w-4 h-4 cursor-pointer" />
+                              <span className="text-[9px] font-black mt-1 text-amber-100">{color}</span>
+                            </label>
+                          );
+                        })}
                       </div>
                     </div>
                   ))}
