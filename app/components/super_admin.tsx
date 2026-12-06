@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState, useEffect } from "react";
 
 export default function SuperAdminTab() {
@@ -63,7 +63,7 @@ export default function SuperAdminTab() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
           <h3 className="font-black text-amber-300">Financial Settings</h3>
-          <label className="block text-xs">Monthly Due (₦)</label>
+          <label className="block text-xs">Monthly Due (â‚¦)</label>
           <input type="number" value={settings.monthly_due || "1300"} onChange={e => setSettings({...settings, monthly_due: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
           
           <label className="block text-xs mt-2">Debtors Due Date (YYYY-MM-DD)</label>
@@ -83,13 +83,38 @@ export default function SuperAdminTab() {
 
       {showExceptions && (
         <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
-          <h3 className="font-black text-amber-300">Debtor Exceptions (Hide from /olode)</h3>
-          <div className="max-h-60 overflow-y-auto text-xs border border-gray-700 rounded p-2">
-            {residents.map(r => (
-              <label key={r.id} className="flex items-center space-x-2 p-1 border-b border-gray-800 last:border-0 cursor-pointer">
-                <input type="checkbox" checked={exceptions.includes(r.id)} onChange={() => toggleException(r.id)} />
-                <span>{r.residentName} ({r.streetName})</span>
-              </label>
+          <h3 className="font-black text-amber-300">Debtor Exceptions (Grouped by Street)</h3>
+          <p className="text-xs text-gray-400 mb-2">Check a box to hide this resident from the public /olode list.</p>
+          
+          <div className="max-h-96 overflow-y-auto border border-gray-700 rounded p-2 bg-black space-y-2">
+            {Object.entries(
+              [...residents].sort((a, b) => {
+                if (a.line !== b.line) return a.line.localeCompare(b.line);
+                const numA = parseInt(a.residentId.replace(/\D/g, '')) || 9999;
+                const numB = parseInt(b.residentId.replace(/\D/g, '')) || 9999;
+                if (numA !== numB) return numA - numB;
+                return a.residentId.localeCompare(b.residentId);
+              }).reduce((groups: Record<string, any[]>, r) => {
+                const street = r.streetName || "Unknown Street";
+                if (!groups[street]) groups[street] = [];
+                groups[street].push(r);
+                return groups;
+              }, {})
+            ).map(([street, group]) => (
+              <details key={street} className="border border-gray-600 rounded bg-gray-900">
+                <summary className="p-3 cursor-pointer font-black text-amber-300 uppercase hover:bg-gray-800 select-none">
+                  {street} ({group.length} Houses)
+                </summary>
+                <div className="p-2 space-y-1 bg-black border-t border-gray-700">
+                  {group.map(r => (
+                    <label key={r.id} className="flex items-center space-x-3 p-2 hover:bg-gray-800 rounded cursor-pointer border-b border-gray-800 last:border-0">
+                      <input type="checkbox" checked={exceptions.includes(r.id)} onChange={() => toggleException(r.id)} className="w-4 h-4 text-amber-500 rounded" />
+                      <span className="text-white font-bold">{r.houseName || r.residentName}</span>
+                      <span className="text-gray-400 text-xs">({r.houseNumber || r.residentId})</span>
+                    </label>
+                  ))}
+                </div>
+              </details>
             ))}
           </div>
         </div>

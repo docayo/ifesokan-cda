@@ -148,7 +148,7 @@ export default function ChairmanTab({ user }: { user: any }) {
         <button onClick={() => setSubTab("dashboard")} className={"px-3 py-2 rounded " + (subTab === "dashboard" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Dashboard Summary</button>
         <button onClick={() => setSubTab("financials")} className={"px-3 py-2 rounded " + (subTab === "financials" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Income & Expenses</button>
         <button onClick={() => setSubTab("operators")} className={"px-3 py-2 rounded " + (subTab === "operators" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Operators</button>
-        <button onClick={() => setSubTab("permissions")} className={"px-3 py-2 rounded " + (subTab === "permissions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Permissions Matrix</button>
+        <button onClick={() => setSubTab("exceptions")} className={"px-3 py-2 rounded " + (subTab === "exceptions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Exceptions</button>`n        <button onClick={() => setSubTab("permissions")} className={"px-3 py-2 rounded " + (subTab === "permissions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Permissions Matrix</button>
         <button onClick={() => setSubTab("audit")} className={"px-3 py-2 rounded " + (subTab === "audit" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Audit Logs</button>
         <button onClick={() => setSubTab("inflow")} className={"px-3 py-2 rounded " + (subTab === "inflow" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Inflow Logs</button>
       </div>
@@ -190,6 +190,44 @@ export default function ChairmanTab({ user }: { user: any }) {
         </div>
       )}
 
+            {subTab === "exceptions" && (
+        <div className="space-y-4">
+          <h3 className="font-black text-amber-300">Debtor Exceptions (Grouped by Street)</h3>
+          <p className="text-xs text-gray-400 mb-2">Check a box to hide this resident from the public /olode list.</p>
+          
+          <div className="max-h-96 overflow-y-auto border border-gray-700 rounded p-2 bg-black space-y-2">
+            {Object.entries(
+              [...residents].sort((a, b) => {
+                if (a.line !== b.line) return a.line.localeCompare(b.line);
+                const numA = parseInt(a.residentId.replace(/\D/g, '')) || 9999;
+                const numB = parseInt(b.residentId.replace(/\D/g, '')) || 9999;
+                if (numA !== numB) return numA - numB;
+                return a.residentId.localeCompare(b.residentId);
+              }).reduce((groups: Record<string, any[]>, r) => {
+                const street = r.streetName || "Unknown Street";
+                if (!groups[street]) groups[street] = [];
+                groups[street].push(r);
+                return groups;
+              }, {})
+            ).map(([street, group]) => (
+              <details key={street} className="border border-gray-600 rounded bg-gray-900">
+                <summary className="p-3 cursor-pointer font-black text-amber-300 uppercase hover:bg-gray-800 select-none">
+                  {street} ({group.length} Houses)
+                </summary>
+                <div className="p-2 space-y-1 bg-black border-t border-gray-700">
+                  {group.map(r => (
+                    <label key={r.id} className="flex items-center space-x-3 p-2 hover:bg-gray-800 rounded cursor-pointer border-b border-gray-800 last:border-0">
+                      <input type="checkbox" checked={exceptions.includes(r.id)} onChange={() => toggleException(r.id)} className="w-4 h-4 text-amber-500 rounded" />
+                      <span className="text-white font-bold">{r.houseName || r.residentName}</span>
+                      <span className="text-gray-400 text-xs">({r.houseNumber || r.residentId})</span>
+                    </label>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+      )}
       {subTab === "permissions" && (
         <div className="space-y-4">
           <h3 className="font-black text-amber-300 text-lg">Module Access Matrix (Read / Write / Print)</h3>
@@ -350,3 +388,4 @@ export default function ChairmanTab({ user }: { user: any }) {
     </div>
   );
 }
+
