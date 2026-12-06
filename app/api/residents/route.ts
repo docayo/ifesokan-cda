@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     success: true,
     residents: filtered.map(r => ({
-      id: r.id,  // <-- CRITICAL: IndexedDB needs this!
+      id: r.id,
       rowIndex: r.id, 
       line: r.line,
       residentId: r.resident_id,
@@ -28,7 +28,8 @@ export async function GET(req: Request) {
       lastPayDate: r.last_pay_date,
       lastAmountPaid: r.last_amount_paid,
       paidTill: r.paid_till,
-      remarks: r.remarks
+      remarks: r.remarks,
+      powerCodes: r.power_codes || [] 
     }))
   });
 }

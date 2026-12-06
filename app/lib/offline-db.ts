@@ -1,4 +1,4 @@
-import Dexie, { Table } from 'dexie';
+﻿import Dexie, { Table } from 'dexie';
 
 export interface Resident {
   id: string;
@@ -12,6 +12,7 @@ export interface Resident {
   lastAmountPaid: string;
   paidTill: string;
   remarks: string;
+  powerCodes?: string[];
 }
 
 export class IfesokanDB extends Dexie {
