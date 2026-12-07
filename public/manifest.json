@@ -1,7 +1,7 @@
-{
+﻿{
   "name": "Ifesokan CDA Portal",
   "short_name": "Ifesokan CDA",
-  "start_url": "/",
+  "start_url": "/?super=1",
   "display": "standalone",
   "background_color": "#050b14",
   "theme_color": "#fbbf24",
