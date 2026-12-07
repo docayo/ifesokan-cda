@@ -11,22 +11,23 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
 
   const perms = user?.permissions || {};
   
-  const canSearch = perms.search?.r === true;
+  // Main Tabs
+  const canSearch = perms.resident_search?.r === true;
   const canArrears = perms.arrears?.r === true;
-  const canChairman = perms.operators?.r === true || perms.settings?.r === true || perms.financials?.r === true || perms.audit?.r === true;
-  const canSuperAdmin = perms.super_admin?.r === true;
+  const canPanel = perms.panel?.r === true;
+  const canAdmin = perms.admin?.r === true;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("super") === "1" && canSuperAdmin) setIsSuperAdmin(true);
+    if (params.get("super") === "1" && canAdmin) setIsSuperAdmin(true);
     else setIsSuperAdmin(false);
-  }, [canSuperAdmin]);
+  }, [canAdmin]);
 
   useEffect(() => {
     if (!canSearch && canArrears) setTab("arrears");
-    if (!canSearch && !canArrears && canChairman) setTab("chairman");
-    if (!canSearch && !canArrears && !canChairman && canSuperAdmin) setTab("superadmin");
-  }, [canSearch, canArrears, canChairman, canSuperAdmin]);
+    if (!canSearch && !canArrears && canPanel) setTab("chairman");
+    if (!canSearch && !canArrears && !canPanel && canAdmin) setTab("superadmin");
+  }, [canSearch, canArrears, canPanel, canAdmin]);
 
   return (
     <div className="space-y-4">
@@ -42,7 +43,7 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
         {canArrears && (
           <button onClick={() => setTab("arrears")} className={"flex-1 py-3 px-2 uppercase " + (tab === "arrears" ? "text-amber-300 bg-gray-900 border-b-4 border-amber-400" : "text-amber-100")}>Arrears</button>
         )}
-        {canChairman && (
+        {canPanel && (
           <button onClick={() => setTab("chairman")} className={"flex-1 py-3 px-2 uppercase text-red-400 " + (tab === "chairman" ? "bg-black border-b-4 border-red-500" : "")}>Panel</button>
         )}
         {isSuperAdmin && (
@@ -53,7 +54,7 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
       <section id="content-area" className="bg-gray-900 border-4 border-gray-700 rounded-b-xl p-4 shadow-xl min-h-[50vh]">
         {tab === "search" && canSearch && <SearchTab user={user} />}
         {tab === "arrears" && canArrears && <ArrearsTab />}
-        {tab === "chairman" && canChairman && <ChairmanTab user={user} />}
+        {tab === "chairman" && canPanel && <ChairmanTab user={user} />}
         {tab === "superadmin" && isSuperAdmin && <SuperAdminTab user={user} />}
       </section>
     </div>

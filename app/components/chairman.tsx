@@ -25,17 +25,20 @@ export default function ChairmanTab({ user }: { user: any }) {
 
   const perms = user?.permissions || {};
   
-  const canSeeDashboard = perms.financials?.r === true;
-  const canSeeFinancials = perms.financials?.r === true;
+  const canSeeControlSuite = perms.control_suite?.r === true;
+  
+  const canSeeDashboard = perms.dashboard_summary?.r === true;
+  const canSeeFinancials = perms.income_expenses?.r === true;
   const canSeeOperators = perms.operators?.r === true;
-  const canSeePermissions = perms.operators?.r === true;
-  const canSeeExceptions = perms.settings?.r === true;
-  const canSeeAudit = perms.audit?.r === true;
-  const canSeeInflow = perms.inflow?.r === true;
+  const canSeePermissions = perms.permissions_matrix?.r === true;
+  const canSeeExceptions = perms.exceptions?.r === true;
+  const canSeeAudit = perms.audit_logs?.r === true;
+  const canSeeInflow = perms.inflow_logs?.r === true;
   
   const canWriteOperators = perms.operators?.w === true;
-  const canWriteFinancials = perms.financials?.w === true;
-  const canWriteExceptions = perms.settings?.w === true;
+  const canWriteFinancials = perms.income_expenses?.w === true;
+  const canWriteExceptions = perms.exceptions?.w === true;
+  const canWritePermissions = perms.permissions_matrix?.w === true;
 
   useEffect(() => {
     if (canSeeDashboard) setSubTab("dashboard");
@@ -97,14 +100,21 @@ export default function ChairmanTab({ user }: { user: any }) {
     e.preventDefault();
     if(!canWriteOperators) return alert("No write access.");
     const defaultPerms = {
-      search: { r: true, w: false, p: false },
+      resident_search: { r: true, w: false, p: false },
       arrears: { r: true, w: false, p: false },
-      financials: { r: false, w: false, p: false },
-      audit: { r: false, w: false, p: false },
-      inflow: { r: false, w: false, p: false },
+      dashboard_summary: { r: false, w: false, p: false },
+      income_expenses: { r: false, w: false, p: false },
       operators: { r: false, w: false, p: false },
-      super_admin: { r: false, w: false, p: false },
-      settings: { r: false, w: false, p: false }
+      permissions_matrix: { r: false, w: false, p: false },
+      exceptions: { r: false, w: false, p: false },
+      audit_logs: { r: false, w: false, p: false },
+      inflow_logs: { r: false, w: false, p: false },
+      marquee_editor: { r: false, w: false, p: false },
+      financial_settings: { r: false, w: false, p: false },
+      public_debtors_control: { r: false, w: false, p: false },
+      control_suite: { r: false, w: false, p: false },
+      panel: { r: false, w: false, p: false },
+      admin: { r: false, w: false, p: false }
     };
     const res = await fetch("/api/chairman/operators", { 
       method: "POST", 
@@ -129,7 +139,7 @@ export default function ChairmanTab({ user }: { user: any }) {
   };
 
   const togglePermission = async (id: string, module: string, field: string, currentPermissions: any) => {
-    if(!canWriteOperators) return alert("No write access.");
+    if(!canWritePermissions) return alert("No write access.");
     const p = currentPermissions?.[module] || { r: false, w: false, p: false };
     const newPerms = { ...currentPermissions, [module]: { ...p, [field]: !p[field] } };
     await fetch("/api/chairman/operators", { method: "PATCH", body: JSON.stringify({ id, permissions: newPerms }) });
@@ -164,8 +174,8 @@ export default function ChairmanTab({ user }: { user: any }) {
       
       <div className="flex justify-between items-center border-b-2 border-red-600 pb-2">
         <div>
-          <h2 className="text-lg font-black text-red-500 uppercase tracking-widest">Control</h2>
-          <p className="text-xs text-amber-200 font-extrabold">Suite</p>
+          {canSeeControlSuite && <h2 className="text-lg font-black text-red-500 uppercase tracking-widest">Control</h2>}
+          {canSeeControlSuite && <p className="text-xs text-amber-200 font-extrabold">Suite</p>}
         </div>
         {canSeeOperators && canWriteOperators && (
           <button onClick={() => setShowAddOp(!showAddOp)} className="bg-green-600 hover:bg-green-700 text-white font-black text-xs px-4 py-2 rounded shadow uppercase">
@@ -304,24 +314,29 @@ export default function ChairmanTab({ user }: { user: any }) {
                 </tr>
               </thead>
               <tbody>
-                {["search", "arrears", "financials", "audit", "inflow", "operators", "super_admin", "settings"].map(module => (
+                {[
+                  "resident_search", "arrears", "dashboard_summary", "income_expenses", 
+                  "operators", "permissions_matrix", "exceptions", "audit_logs", 
+                  "inflow_logs", "marquee_editor", "financial_settings", 
+                  "public_debtors_control", "control_suite", "panel", "admin"
+                ].map(module => (
                   <tr key={module} className="border-b border-gray-700 text-amber-100">
-                    <td className="p-2 font-bold uppercase border border-gray-700 bg-black">{module}</td>
+                    <td className="p-2 font-bold uppercase border border-gray-700 bg-black">{module.replace(/_/g, ' ')}</td>
                     {operators.filter(o => !o.isChairmanAccount).map(op => {
                       const p = op.permissions?.[module] || { r: false, w: false, p: false };
                       return (
                         <td key={op.rowIndex} className="p-2 border border-gray-700 text-center">
                           <div className="flex justify-center space-x-3">
                             <label className="flex flex-col items-center cursor-pointer">
-                              <input type="checkbox" checked={p.r} onChange={() => togglePermission(op.rowIndex, module, 'r', op.permissions)} disabled={!canWriteOperators} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
+                              <input type="checkbox" checked={p.r} onChange={() => togglePermission(op.rowIndex, module, 'r', op.permissions)} disabled={!canWritePermissions} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
                               <span className="text-[10px] text-amber-300 font-black">R</span>
                             </label>
                             <label className="flex flex-col items-center cursor-pointer">
-                              <input type="checkbox" checked={p.w} onChange={() => togglePermission(op.rowIndex, module, 'w', op.permissions)} disabled={!canWriteOperators} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
+                              <input type="checkbox" checked={p.w} onChange={() => togglePermission(op.rowIndex, module, 'w', op.permissions)} disabled={!canWritePermissions} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
                               <span className="text-[10px] text-amber-300 font-black">W</span>
                             </label>
                             <label className="flex flex-col items-center cursor-pointer">
-                              <input type="checkbox" checked={p.p} onChange={() => togglePermission(op.rowIndex, module, 'p', op.permissions)} disabled={!canWriteOperators} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
+                              <input type="checkbox" checked={p.p} onChange={() => togglePermission(op.rowIndex, module, 'p', op.permissions)} disabled={!canWritePermissions} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
                               <span className="text-[10px] text-amber-300 font-black">P</span>
                             </label>
                           </div>
