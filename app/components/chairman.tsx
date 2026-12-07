@@ -23,6 +23,13 @@ export default function ChairmanTab({ user }: { user: any }) {
   const [showAddOp, setShowAddOp] = useState(false);
   const [newOp, setNewOp] = useState({ name: "", role: "OPERATOR", passkey: "", pin: "", email: "", avatarUrl: "" });
 
+  const [showAddResident, setShowAddResident] = useState(false);
+  const [newResForm, setNewResForm] = useState({
+    line: "A", residentId: "", residentName: "", streetName: "",
+    houseNumber: "", houseName: "", paymentDate: new Date().toISOString().split("T")[0],
+    amountPaid: "", paidTillStatus: "", remarks: "", connectionFee: ""
+  });
+
   const perms = user?.permissions || {};
   const isMaster = user.role === "CHAIRMAN" || user.role === "SUPER_ADMIN";
   
@@ -164,6 +171,31 @@ export default function ChairmanTab({ user }: { user: any }) {
     if (data.success) {
       alert(data.message);
       loadData();
+    } else {
+      alert(data.message);
+    }
+  };
+
+  const submitNewResident = async (e: any) => {
+    e.preventDefault();
+    if (!canWriteFinancials) return alert("No write access.");
+    
+    const res = await fetch("/api/residents/add", {
+      method: "POST",
+      body: JSON.stringify({
+        ...newResForm,
+        operatorName: user.name,
+        operatorRole: user.role
+      })
+    });
+    const data = await res.json();
+    
+    if (data.success) {
+      alert(data.message);
+      setShowAddResident(false);
+      setNewResForm({ line: "A", residentId: "", residentName: "", streetName: "", houseNumber: "", houseName: "", paymentDate: new Date().toISOString().split("T")[0], amountPaid: "", paidTillStatus: "", remarks: "", connectionFee: "" });
+      loadData(); // Refresh local state
+      refreshLocalCache(); // Update offline cache
     } else {
       alert(data.message);
     }
@@ -325,7 +357,32 @@ export default function ChairmanTab({ user }: { user: any }) {
                     <td className="p-2 font-bold uppercase border border-gray-700 bg-black">{module.replace(/_/g, ' ')}</td>
                     {operators.filter(o => !o.isChairmanAccount).map(op => {
                       const p = op.permissions?.[module] || { r: false, w: false, p: false };
-                      return (
+                      const submitNewResident = async (e: any) => {
+    e.preventDefault();
+    if (!canWriteFinancials) return alert("No write access.");
+    
+    const res = await fetch("/api/residents/add", {
+      method: "POST",
+      body: JSON.stringify({
+        ...newResForm,
+        operatorName: user.name,
+        operatorRole: user.role
+      })
+    });
+    const data = await res.json();
+    
+    if (data.success) {
+      alert(data.message);
+      setShowAddResident(false);
+      setNewResForm({ line: "A", residentId: "", residentName: "", streetName: "", houseNumber: "", houseName: "", paymentDate: new Date().toISOString().split("T")[0], amountPaid: "", paidTillStatus: "", remarks: "", connectionFee: "" });
+      loadData(); // Refresh local state
+      refreshLocalCache(); // Update offline cache
+    } else {
+      alert(data.message);
+    }
+  };
+
+  return (
                         <td key={op.rowIndex} className="p-2 border border-gray-700 text-center">
                           <div className="flex justify-center space-x-3">
                             <label className="flex flex-col items-center cursor-pointer">
@@ -457,6 +514,73 @@ export default function ChairmanTab({ user }: { user: any }) {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+      {showAddResident && (
+        <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-3 overflow-y-auto">
+          <div className="bg-gray-900 border-4 border-blue-400 rounded-xl p-5 max-w-md w-full space-y-4 my-8 shadow-2xl">
+            <div className="flex justify-between items-center border-b-2 border-gray-800 pb-2">
+              <h3 className="text-base font-black text-blue-300 uppercase">Add New Resident (Connection Fee)</h3>
+              <button onClick={() => setShowAddResident(false)} className="text-blue-300 font-black text-2xl">&times;</button>
+            </div>
+            
+            <form onSubmit={submitNewResident} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-black text-blue-300 mb-1">Line (A-H)</label>
+                  <input type="text" required value={newResForm.line} onChange={e => setNewResForm({...newResForm, line: e.target.value})} className="w-full p-2 rounded" maxLength={1} />
+                </div>
+                <div>
+                  <label className="block font-black text-blue-300 mb-1">Resident ID</label>
+                  <input type="text" required value={newResForm.residentId} onChange={e => setNewResForm({...newResForm, residentId: e.target.value})} className="w-full p-2 rounded" placeholder="e.g. A34" />
+                </div>
+              </div>
+              <div>
+                <label className="block font-black text-blue-300 mb-1">Resident Name</label>
+                <input type="text" required value={newResForm.residentName} onChange={e => setNewResForm({...newResForm, residentName: e.target.value})} className="w-full p-2 rounded" />
+              </div>
+              <div>
+                <label className="block font-black text-blue-300 mb-1">Street Name</label>
+                <input type="text" required value={newResForm.streetName} onChange={e => setNewResForm({...newResForm, streetName: e.target.value})} className="w-full p-2 rounded" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-black text-blue-300 mb-1">House Number</label>
+                  <input type="text" value={newResForm.houseNumber} onChange={e => setNewResForm({...newResForm, houseNumber: e.target.value})} className="w-full p-2 rounded" placeholder="Optional" />
+                </div>
+                <div>
+                  <label className="block font-black text-blue-300 mb-1">House Name</label>
+                  <input type="text" value={newResForm.houseName} onChange={e => setNewResForm({...newResForm, houseName: e.target.value})} className="w-full p-2 rounded" placeholder="Optional" />
+                </div>
+              </div>
+              
+              <div className="p-2 bg-black border border-gray-700 rounded">
+                <label className="block font-black text-green-400 mb-1">Connection Fee Paid (&#8358;)</label>
+                <input type="number" required value={newResForm.connectionFee} onChange={e => setNewResForm({...newResForm, connectionFee: e.target.value})} className="w-full p-2 rounded" />
+              </div>
+
+              <div>
+                <label className="block font-black text-amber-300 mb-1">First Payment Date</label>
+                <input type="date" required value={newResForm.paymentDate} onChange={e => setNewResForm({...newResForm, paymentDate: e.target.value})} className="w-full p-2 rounded" />
+              </div>
+              <div>
+                <label className="block font-black text-amber-300 mb-1">Amount Paid (&#8358;)</label>
+                <input type="number" required value={newResForm.amountPaid} onChange={e => setNewResForm({...newResForm, amountPaid: e.target.value})} className="w-full p-2 rounded" />
+              </div>
+              <div>
+                <label className="block font-black text-amber-300 mb-1">Paid Till (MMM,YYYY)</label>
+                <input type="text" required placeholder="e.g. DEC,2026" value={newResForm.paidTillStatus} onChange={e => setNewResForm({...newResForm, paidTillStatus: e.target.value})} className="w-full p-2 rounded" />
+              </div>
+              <div>
+                <label className="block font-black text-amber-300 mb-1">Remarks</label>
+                <input type="text" value={newResForm.remarks} onChange={e => setNewResForm({...newResForm, remarks: e.target.value})} className="w-full p-2 rounded" />
+              </div>
+
+              <button type="submit" className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-sm uppercase rounded mt-2 shadow">
+                Save & Add Resident
+              </button>
+            </form>
           </div>
         </div>
       )}
