@@ -1,5 +1,5 @@
 ﻿"use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";`nimport { refreshLocalCache } from "../lib/offline-db";
 
 export default function ChairmanTab({ user }: { user: any }) {
   const [subTab, setSubTab] = useState("");
