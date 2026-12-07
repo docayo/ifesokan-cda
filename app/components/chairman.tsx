@@ -24,21 +24,22 @@ export default function ChairmanTab({ user }: { user: any }) {
   const [newOp, setNewOp] = useState({ name: "", role: "OPERATOR", passkey: "", pin: "", email: "", avatarUrl: "" });
 
   const perms = user?.permissions || {};
+  const isMaster = user.role === "CHAIRMAN" || user.role === "SUPER_ADMIN";
   
-  const canSeeControlSuite = perms.control_suite?.r === true;
+  const canSeeControlSuite = isMaster || perms.control_suite?.r === true;
   
-  const canSeeDashboard = perms.dashboard_summary?.r === true;
-  const canSeeFinancials = perms.income_expenses?.r === true;
-  const canSeeOperators = perms.operators?.r === true;
-  const canSeePermissions = perms.permissions_matrix?.r === true;
-  const canSeeExceptions = perms.exceptions?.r === true;
-  const canSeeAudit = perms.audit_logs?.r === true;
-  const canSeeInflow = perms.inflow_logs?.r === true;
+  const canSeeDashboard = isMaster || perms.dashboard_summary?.r === true;
+  const canSeeFinancials = isMaster || perms.income_expenses?.r === true;
+  const canSeeOperators = isMaster || perms.operators?.r === true;
+  const canSeePermissions = isMaster || perms.permissions_matrix?.r === true;
+  const canSeeExceptions = isMaster || perms.exceptions?.r === true;
+  const canSeeAudit = isMaster || perms.audit_logs?.r === true;
+  const canSeeInflow = isMaster || perms.inflow_logs?.r === true;
   
-  const canWriteOperators = perms.operators?.w === true;
-  const canWriteFinancials = perms.income_expenses?.w === true;
-  const canWriteExceptions = perms.exceptions?.w === true;
-  const canWritePermissions = perms.permissions_matrix?.w === true;
+  const canWriteOperators = isMaster || perms.operators?.w === true;
+  const canWriteFinancials = isMaster || perms.income_expenses?.w === true;
+  const canWriteExceptions = isMaster || perms.exceptions?.w === true;
+  const canWritePermissions = isMaster || perms.permissions_matrix?.w === true;
 
   useEffect(() => {
     if (canSeeDashboard) setSubTab("dashboard");
