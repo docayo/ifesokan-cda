@@ -8,7 +8,6 @@ export default function Home() {
   const [marquee, setMarquee] = useState("Loading announcements...");
 
   useEffect(() => {
-    // Force cache bust on every version push
     fetch('/api/settings', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
@@ -43,20 +42,6 @@ export default function Home() {
       <footer className="bg-black border-t-2 border-gray-800 p-3 text-center text-xs font-black text-amber-200 mt-auto w-full">
         Ifesokan CDA 2026 by The Ideal Schools* 08055535925. | <span className="text-green-400">v1.0.0</span>
       </footer>
-
-      <style jsx global>{`
-        @keyframes marquee {
-          0% { transform: translateX(100%); }
-          100% { transform: translateX(-100%); }
-        }
-        .animate-marquee { animation: marquee 25s linear infinite; }
-        
-        input, select, textarea {
-          color: black !important;
-          background-color: white !important;
-          font-weight: bold;
-        }
-      `}</style>
     </main>
   );
 }

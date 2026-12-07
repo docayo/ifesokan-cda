@@ -1,4 +1,4 @@
-﻿﻿"use client";
+﻿"use client";
 import { useState, useEffect } from "react";
 
 export default function ChairmanTab({ user }: { user: any }) {
@@ -8,6 +8,7 @@ export default function ChairmanTab({ user }: { user: any }) {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [inflowLogs, setInflowLogs] = useState<any[]>([]);
   const [residents, setResidents] = useState<any[]>([]);
+  const [exceptions, setExceptions] = useState<string[]>([]);
   const [donations, setDonations] = useState<any[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
   
@@ -42,6 +43,10 @@ export default function ChairmanTab({ user }: { user: any }) {
       fetch("/api/finance?type=donation").then(r => r.json()).then(d => setDonations(d.data || []));
       fetch("/api/finance?type=expense").then(r => r.json()).then(d => setExpenses(d.data || []));
     }
+    if (subTab === "exceptions") {
+      fetch("/api/exceptions").then(r => r.json()).then(d => setExceptions(d.exceptions || []));
+      fetch("/api/residents").then(r => r.json()).then(d => setResidents(d.residents || []));
+    }
   };
 
   useEffect(() => { loadData(); }, [subTab]);
@@ -72,7 +77,9 @@ export default function ChairmanTab({ user }: { user: any }) {
       financials: { r: false, w: false, p: false },
       audit: { r: false, w: false, p: false },
       inflow: { r: false, w: false, p: false },
-      operators: { r: false, w: false, p: false }
+      operators: { r: false, w: false, p: false },
+      super_admin: { r: false, w: false, p: false },
+      settings: { r: false, w: false, p: false }
     };
     const res = await fetch("/api/chairman/operators", { 
       method: "POST", 
@@ -100,6 +107,13 @@ export default function ChairmanTab({ user }: { user: any }) {
     const newPerms = { ...currentPermissions, [module]: { ...p, [field]: !p[field] } };
     await fetch("/api/chairman/operators", { method: "PATCH", body: JSON.stringify({ id, permissions: newPerms }) });
     loadData();
+  };
+
+  const toggleException = async (residentId: string) => {
+    const isExcepted = exceptions.includes(residentId);
+    await fetch("/api/exceptions", { method: "POST", body: JSON.stringify({ residentId, isExcepted }) });
+    if (isExcepted) setExceptions(exceptions.filter(id => id !== residentId));
+    else setExceptions([...exceptions, residentId]);
   };
 
   const handleDelete = async (table: string, id: string) => {
@@ -148,7 +162,8 @@ export default function ChairmanTab({ user }: { user: any }) {
         <button onClick={() => setSubTab("dashboard")} className={"px-3 py-2 rounded " + (subTab === "dashboard" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Dashboard Summary</button>
         <button onClick={() => setSubTab("financials")} className={"px-3 py-2 rounded " + (subTab === "financials" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Income & Expenses</button>
         <button onClick={() => setSubTab("operators")} className={"px-3 py-2 rounded " + (subTab === "operators" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Operators</button>
-        <button onClick={() => setSubTab("exceptions")} className={"px-3 py-2 rounded " + (subTab === "exceptions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Exceptions</button>`n        <button onClick={() => setSubTab("permissions")} className={"px-3 py-2 rounded " + (subTab === "permissions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Permissions Matrix</button>
+        <button onClick={() => setSubTab("permissions")} className={"px-3 py-2 rounded " + (subTab === "permissions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Permissions Matrix</button>
+        <button onClick={() => setSubTab("exceptions")} className={"px-3 py-2 rounded " + (subTab === "exceptions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Exceptions</button>
         <button onClick={() => setSubTab("audit")} className={"px-3 py-2 rounded " + (subTab === "audit" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Audit Logs</button>
         <button onClick={() => setSubTab("inflow")} className={"px-3 py-2 rounded " + (subTab === "inflow" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Inflow Logs</button>
       </div>
@@ -190,11 +205,9 @@ export default function ChairmanTab({ user }: { user: any }) {
         </div>
       )}
 
-            {subTab === "exceptions" && (
+      {subTab === "exceptions" && (
         <div className="space-y-4">
           <h3 className="font-black text-amber-300">Debtor Exceptions (Grouped by Street)</h3>
-          <p className="text-xs text-gray-400 mb-2">Check a box to hide this resident from the public /olode list.</p>
-          
           <div className="max-h-96 overflow-y-auto border border-gray-700 rounded p-2 bg-black space-y-2">
             {Object.entries(
               [...residents].sort((a, b) => {
@@ -228,6 +241,7 @@ export default function ChairmanTab({ user }: { user: any }) {
           </div>
         </div>
       )}
+
       {subTab === "permissions" && (
         <div className="space-y-4">
           <h3 className="font-black text-amber-300 text-lg">Module Access Matrix (Read / Write / Print)</h3>
@@ -388,4 +402,3 @@ export default function ChairmanTab({ user }: { user: any }) {
     </div>
   );
 }
-
