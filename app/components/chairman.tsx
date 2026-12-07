@@ -16,15 +16,20 @@ export default function ChairmanTab({ user }: { user: any }) {
   const [donForm, setDonForm] = useState({ date: "", amount: "", details: "", giver: "" });
   const [expForm, setExpForm] = useState({ date: "", purpose: "", amount: "", receiver: "", account_number: "" });
   const [connForm, setConnForm] = useState({ residentId: "", amount: "" });
-  const [msg, setMsg] = useState("");
+  
+  // Toast state
+  const [toastMsg, setToastMsg] = useState("");
+  const [toastType, setToastType] = useState<"success" | "error">("success");
   
   const [startDate, setStartDate] = useState(new Date(new Date().getFullYear(), 0, 1).toISOString().split("T")[0]);
   const [endDate, setEndDate] = useState(new Date().toISOString().split("T")[0]);
 
   const [showAddOp, setShowAddOp] = useState(false);
   const [newOp, setNewOp] = useState({ name: "", role: "OPERATOR", passkey: "", pin: "", email: "", avatarUrl: "" });
+  const [isSubmittingOp, setIsSubmittingOp] = useState(false);
 
   const [showAddResident, setShowAddResident] = useState(false);
+  const [isSubmittingResident, setIsSubmittingResident] = useState(false);
   const [newResForm, setNewResForm] = useState({
     line: "A", residentId: "", residentName: "", streetName: "",
     houseNumber: "", houseName: "", paymentDate: new Date().toISOString().split("T")[0],
@@ -48,6 +53,12 @@ export default function ChairmanTab({ user }: { user: any }) {
   const canWriteFinancials = isMaster || perms.income_expenses?.w === true;
   const canWriteExceptions = isMaster || perms.exceptions?.w === true;
   const canWritePermissions = isMaster || perms.permissions_matrix?.w === true;
+
+  const showToast = (msg: string, type: "success" | "error" = "success") => {
+    setToastMsg(msg);
+    setToastType(type);
+    setTimeout(() => setToastMsg(""), 20000); // 20 seconds toast
+  };
 
   useEffect(() => {
     if (canSeeDashboard) setSubTab("dashboard");
@@ -86,28 +97,31 @@ export default function ChairmanTab({ user }: { user: any }) {
 
   const saveDonation = async (e: any) => {
     e.preventDefault();
-    if(!canWriteFinancials) return alert("No write access.");
+    if(!canWriteFinancials) return showToast("No write access.", "error");
     await fetch("/api/finance", { method: "POST", body: JSON.stringify({ ...donForm, type: "donation", logged_by: user.name }) });
-    setMsg("Donation saved!"); setDonForm({ date: "", amount: "", details: "", giver: "" }); loadData();
+    showToast("Donation saved!"); setDonForm({ date: "", amount: "", details: "", giver: "" }); loadData();
   };
 
   const saveExpense = async (e: any) => {
     e.preventDefault();
-    if(!canWriteFinancials) return alert("No write access.");
+    if(!canWriteFinancials) return showToast("No write access.", "error");
     await fetch("/api/finance", { method: "POST", body: JSON.stringify({ ...expForm, type: "expense", logged_by: user.name }) });
-    setMsg("Expense saved!"); setExpForm({ date: "", purpose: "", amount: "", receiver: "", account_number: "" }); loadData();
+    showToast("Expense saved!"); setExpForm({ date: "", purpose: "", amount: "", receiver: "", account_number: "" }); loadData();
   };
 
   const saveConnectionFee = async (e: any) => {
     e.preventDefault();
-    if(!canWriteFinancials) return alert("No write access.");
+    if(!canWriteFinancials) return showToast("No write access.", "error");
     await fetch("/api/residents/payment", { method: "POST", body: JSON.stringify({ rowIndex: connForm.residentId, connectionFee: connForm.amount, operatorName: user.name, operatorRole: user.role }) });
-    setMsg("Connection Fee recorded!"); setConnForm({ residentId: "", amount: "" }); loadData();
+    showToast("Connection Fee recorded!"); setConnForm({ residentId: "", amount: "" }); loadData();
   };
 
   const submitNewOperator = async (e: any) => {
     e.preventDefault();
-    if(!canWriteOperators) return alert("No write access.");
+    if(!canWriteOperators) return showToast("No write access.", "error");
+    if (isSubmittingOp) return;
+    setIsSubmittingOp(true);
+
     const defaultPerms = {
       resident_search: { r: true, w: false, p: false },
       arrears: { r: true, w: false, p: false },
@@ -131,24 +145,25 @@ export default function ChairmanTab({ user }: { user: any }) {
     });
     const data = await res.json();
     if(data.success) {
-      alert("Operator added!");
+      showToast("Operator added successfully!");
       setShowAddOp(false);
       setNewOp({ name: "", role: "OPERATOR", passkey: "", pin: "", email: "", avatarUrl: "" });
       loadData();
     } else {
-      alert(data.message);
+      showToast(data.message, "error");
     }
+    setIsSubmittingOp(false);
   };
 
   const toggleStatus = async (id: string, currentStatus: boolean, role: string) => {
-    if(!canWriteOperators) return alert("No write access.");
-    if (role === "CHAIRMAN" || role === "SUPER_ADMIN") return alert("Security Warning: This account cannot be deactivated.");
+    if(!canWriteOperators) return showToast("No write access.", "error");
+    if (role === "CHAIRMAN" || role === "SUPER_ADMIN") return showToast("Security Warning: This account cannot be deactivated.", "error");
     await fetch("/api/chairman/operators", { method: "PATCH", body: JSON.stringify({ id, currentStatus }) });
     loadData();
   };
 
   const togglePermission = async (id: string, module: string, field: string, currentPermissions: any) => {
-    if(!canWritePermissions) return alert("No write access.");
+    if(!canWritePermissions) return showToast("No write access.", "error");
     const p = currentPermissions?.[module] || { r: false, w: false, p: false };
     const newPerms = { ...currentPermissions, [module]: { ...p, [field]: !p[field] } };
     await fetch("/api/chairman/operators", { method: "PATCH", body: JSON.stringify({ id, permissions: newPerms }) });
@@ -156,7 +171,7 @@ export default function ChairmanTab({ user }: { user: any }) {
   };
 
   const toggleException = async (residentId: string) => {
-    if(!canWriteExceptions) return alert("No write access.");
+    if(!canWriteExceptions) return showToast("No write access.", "error");
     const isExcepted = exceptions.includes(residentId);
     await fetch("/api/exceptions", { method: "POST", body: JSON.stringify({ residentId, isExcepted }) });
     if (isExcepted) setExceptions(exceptions.filter(id => id !== residentId));
@@ -164,22 +179,24 @@ export default function ChairmanTab({ user }: { user: any }) {
   };
 
   const handleDelete = async (table: string, id: string) => {
-    if(!canWriteFinancials && !canWriteOperators) return alert("No delete access.");
+    if(!canWriteFinancials && !canWriteOperators) return showToast("No delete access.", "error");
     if (!confirm("Are you sure you want to permanently delete this record? This cannot be undone.")) return;
     const url = "/api/delete?table=" + table + "&id=" + id;
     const res = await fetch(url, { method: "DELETE" });
     const data = await res.json();
     if (data.success) {
-      alert(data.message);
+      showToast(data.message);
       loadData();
     } else {
-      alert(data.message);
+      showToast(data.message, "error");
     }
   };
 
   const submitNewResident = async (e: any) => {
     e.preventDefault();
-    if (!canWriteFinancials) return alert("No write access.");
+    if (!canWriteFinancials) return showToast("No write access.", "error");
+    if (isSubmittingResident) return;
+    setIsSubmittingResident(true);
     
     const res = await fetch("/api/residents/add", {
       method: "POST",
@@ -192,20 +209,29 @@ export default function ChairmanTab({ user }: { user: any }) {
     const data = await res.json();
     
     if (data.success) {
-      alert(data.message);
+      showToast("Resident added and Connection Fee recorded successfully!");
       setShowAddResident(false);
       setNewResForm({ line: "A", residentId: "", residentName: "", streetName: "", houseNumber: "", houseName: "", paymentDate: new Date().toISOString().split("T")[0], amountPaid: "", paidTillStatus: "", remarks: "", connectionFee: "" });
       loadData();
       refreshLocalCache();
     } else {
-      alert(data.message);
+      showToast(data.message, "error");
     }
+    setIsSubmittingResident(false);
   };
 
   return (
-    <div className="space-y-4">
-      {msg && <p className="text-green-400 font-bold bg-green-900/30 p-2 rounded">{msg}</p>}
+    <div className="space-y-4 relative">
       
+      {/* TOAST NOTIFICATION */}
+      {toastMsg && (
+        <div className={`fixed top-4 right-4 z-[100] p-4 rounded-lg shadow-2xl border-2 font-black text-sm animate-pulse ${
+          toastType === 'success' ? 'bg-green-900 border-green-500 text-green-100' : 'bg-red-900 border-red-500 text-red-100'
+        }`}>
+          {toastMsg}
+        </div>
+      )}
+
       <div className="flex justify-between items-center border-b-2 border-red-600 pb-2">
         <div>
           {canSeeControlSuite && <h2 className="text-lg font-black text-red-500 uppercase tracking-widest">Control</h2>}
@@ -228,7 +254,9 @@ export default function ChairmanTab({ user }: { user: any }) {
             <input type="text" required placeholder="4-Digit PIN" value={newOp.pin} onChange={e => setNewOp({...newOp, pin: e.target.value})} className="p-2 rounded" maxLength={4} />
             <input type="email" placeholder="Email (optional)" value={newOp.email} onChange={e => setNewOp({...newOp, email: e.target.value})} className="p-2 rounded" />
             <input type="text" placeholder="Avatar Drive URL (optional)" value={newOp.avatarUrl} onChange={e => setNewOp({...newOp, avatarUrl: e.target.value})} className="p-2 rounded" />
-            <button type="submit" className="col-span-full bg-green-600 text-white p-2 rounded font-black uppercase">Save New Operator</button>
+            <button type="submit" disabled={isSubmittingOp} className="col-span-full bg-green-600 text-white p-2 rounded font-black uppercase disabled:opacity-50">
+              {isSubmittingOp ? "Saving..." : "Save New Operator"}
+            </button>
           </form>
         </div>
       )}
@@ -563,8 +591,8 @@ export default function ChairmanTab({ user }: { user: any }) {
                 <input type="text" value={newResForm.remarks} onChange={e => setNewResForm({...newResForm, remarks: e.target.value})} className="w-full p-2 rounded" />
               </div>
 
-              <button type="submit" className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-sm uppercase rounded mt-2 shadow">
-                Save & Add Resident
+              <button type="submit" disabled={isSubmittingResident} className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-600 text-white font-black text-sm uppercase rounded mt-2 shadow">
+                {isSubmittingResident ? "Saving..." : "Save & Add Resident"}
               </button>
             </form>
           </div>
