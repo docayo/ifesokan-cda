@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState, useEffect } from "react";
 
 export default function SuperAdminTab({ user }: { user: any }) {
@@ -129,7 +129,6 @@ export default function SuperAdminTab({ user }: { user: any }) {
         </>
       )}
 
-      {/* System URLs - Visible to everyone with access to this page */}
       <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
         <h3 className="font-black text-amber-300">System URLs & Passcodes</h3>
         <ul className="space-y-2 text-xs text-gray-300 font-mono break-all">

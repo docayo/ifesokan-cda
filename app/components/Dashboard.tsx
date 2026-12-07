@@ -11,18 +11,14 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("super") === "1" && user.role === "SUPER_ADMIN") setIsSuperAdmin(true);
+    const hasSuperAccess = user.isChairman || user.role === "CHAIRMAN" || user.role === "SUPER_ADMIN" || user.permissions?.super_admin?.r === true;
+    if (params.get("super") === "1" && hasSuperAccess) setIsSuperAdmin(true);
   }, [user]);
 
-  // FORCE ENABLE EVERYTHING by default to prevent lockouts
   const isDevOrChair = user.isChairman || user.role === "CHAIRMAN" || user.role === "SUPER_ADMIN";
   
-  // Only hide if the permission explicitly equals false
   const canSeeSearch = isDevOrChair || user.permissions?.search?.r !== false;
   const canSeeArrears = isDevOrChair || user.permissions?.arrears?.r !== false;
-  const canSeeFinancials = isDevOrChair || user.permissions?.financials?.r === true;
-  const canSeeAudit = isDevOrChair || user.permissions?.audit?.r === true;
-  const canSeeInflow = isDevOrChair || user.permissions?.inflow?.r === true;
 
   return (
     <div className="space-y-4">
@@ -32,19 +28,15 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
       </div>
       
       <nav className="flex border-b-4 border-amber-400 bg-black rounded-t-lg overflow-x-auto text-xs font-black no-print">
-        
         {canSeeSearch && (
           <button onClick={() => setTab("search")} className={"flex-1 py-3 px-2 uppercase " + (tab === "search" ? "text-amber-300 bg-gray-900 border-b-4 border-amber-400" : "text-amber-100")}>Resident Search</button>
         )}
-        
         {canSeeArrears && (
           <button onClick={() => setTab("arrears")} className={"flex-1 py-3 px-2 uppercase " + (tab === "arrears" ? "text-amber-300 bg-gray-900 border-b-4 border-amber-400" : "text-amber-100")}>Arrears</button>
         )}
-        
         {isDevOrChair && (
           <button onClick={() => setTab("chairman")} className={"flex-1 py-3 px-2 uppercase text-red-400 " + (tab === "chairman" ? "bg-black border-b-4 border-red-500" : "")}>Chairman Panel</button>
         )}
-
         {isSuperAdmin && (
           <button onClick={() => setTab("superadmin")} className={"flex-1 py-3 px-2 uppercase text-purple-400 " + (tab === "superadmin" ? "bg-black border-b-4 border-purple-500" : "")}>Super Admin</button>
         )}
@@ -59,5 +51,3 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
     </div>
   );
 }
-
-
