@@ -70,8 +70,8 @@ export default function Login({ onLogin }: { onLogin: (user: any) => void }) {
       {step === 1 && (
         <form onSubmit={handlePasskey} className="space-y-4">
           <div>
-            <label className="block text-xs font-black uppercase text-amber-300 mb-1">Passkey (Phone Number)</label>
-            <input type="text" value={passkey} onChange={(e) => setPasskey(e.target.value)} required className="w-full p-3 rounded text-lg text-black font-black" placeholder="Enter Phone Number" />
+            <label className="block text-xs font-black uppercase text-amber-300 mb-1">Passkey</label>
+            <input type="text" value={passkey} onChange={(e) => setPasskey(e.target.value)} required className="w-full p-3 rounded text-lg text-black font-black" placeholder="" />
           </div>
           <button type="submit" className="w-full py-3.5 bg-amber-400 hover:bg-amber-500 text-black font-black rounded uppercase transition">Proceed to PIN</button>
         </form>

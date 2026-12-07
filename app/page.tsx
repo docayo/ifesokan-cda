@@ -1,47 +1,37 @@
 ﻿"use client";
-import { useState, useEffect } from "react";
-import Login from "./components/Login";
-import Dashboard from "./components/Dashboard";
+import { useEffect } from "react";
 
 export default function Home() {
-  const [user, setUser] = useState<any>(null);
-  const [marquee, setMarquee] = useState("Loading announcements...");
-
+  // Force cache clear for this page
   useEffect(() => {
-    fetch('/api/settings', { cache: 'no-store' })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && data.settings) {
-          const m = data.settings.find((s: any) => s.key === 'marquee_text');
-          if (m) setMarquee(m.value);
-        }
-      });
+    fetch('/api/settings', { cache: 'no-store' });
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#050b14] text-white font-sans selection:bg-amber-400 selection:text-black flex flex-col items-center">
-      <header className="bg-black border-b-4 border-amber-400 sticky top-0 z-50 w-[97%] rounded-b-xl overflow-hidden mt-2">
-        <div className="w-full flex flex-col items-center">
-          <img src="/banner.png" alt="Ifesokan CDA" className="w-full object-cover" />
-        </div>
-        <div className="bg-amber-500 text-black font-black text-sm py-1.5 overflow-hidden whitespace-nowrap border-t-2 border-black">
-          <div className="animate-marquee inline-block">
-            {marquee} &nbsp;&nbsp;&nbsp; {marquee}
-          </div>
-        </div>
-      </header>
-
-      <div className="w-[97%] mx-auto mt-4 pb-10">
-        {!user ? (
-          <Login onLogin={(u) => setUser(u)} />
-        ) : (
-          <Dashboard user={user} onLogout={() => setUser(null)} />
-        )}
-      </div>
+    <main className="min-h-screen bg-black text-white flex flex-col items-center justify-start overflow-x-hidden">
       
-      <footer className="bg-black border-t-2 border-gray-800 p-3 text-center text-xs font-black text-amber-200 mt-auto w-full">
-        Ifesokan CDA 2026 by The Ideal Schools* 08055535925. | <span className="text-green-400">v1.0.5</span>
-      </footer>
+      {/* 419 Image (95% width) */}
+      <div className="w-[95%] flex justify-center mt-6">
+        <img 
+          src="/419.jpeg" 
+          alt="Warning" 
+          className="w-[95%] object-contain border-4 border-red-600 rounded-lg shadow-[0_0_50px_rgba(255,0,0,0.5)]"
+        />
+      </div>
+
+      {/* 90% width warning text */}
+      <div className="w-[90%] my-10 text-center">
+        <p className="text-3xl sm:text-5xl md:text-6xl font-black text-red-500 leading-tight uppercase tracking-wider drop-shadow-[0_0_10px_rgba(255,0,0,0.8)]">
+          Ifesokan CDA Executive Under The Chairmanship of Dr AYOOLA, Warns You to
+        </p>
+        <p className="text-5xl sm:text-7xl md:text-8xl font-black text-white mt-6 underline decoration-red-600 decoration-8 uppercase tracking-widest drop-shadow-[0_0_20px_rgba(255,255,255,0.8)]">
+          "STAY-CLEAR"
+        </p>
+        <p className="text-2xl sm:text-4xl md:text-5xl font-black text-red-500 mt-6 uppercase tracking-wider drop-shadow-[0_0_10px_rgba(255,0,0,0.8)]">
+          or be prosecuted.
+        </p>
+      </div>
+
     </main>
   );
 }
