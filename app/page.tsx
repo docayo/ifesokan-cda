@@ -8,7 +8,8 @@ export default function Home() {
   const [marquee, setMarquee] = useState("Loading announcements...");
 
   useEffect(() => {
-    fetch('/api/settings')
+    // Force cache bust on every version push
+    fetch('/api/settings', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         if (data.success && data.settings) {
@@ -39,6 +40,10 @@ export default function Home() {
         )}
       </div>
       
+      <footer className="bg-black border-t-2 border-gray-800 p-3 text-center text-xs font-black text-amber-200 mt-auto w-full">
+        Ifesokan CDA 2026 by The Ideal Schools* 08055535925. | <span className="text-green-400">v1.0.0</span>
+      </footer>
+
       <style jsx global>{`
         @keyframes marquee {
           0% { transform: translateX(100%); }
@@ -52,10 +57,6 @@ export default function Home() {
           font-weight: bold;
         }
       `}</style>
-      <footer className="bg-black border-t-2 border-gray-800 p-3 text-center text-xs font-black text-amber-200 mt-auto w-full">
-        Ifesokan CDA 2026 by The Ideal Schools* 08055535925.
-      </footer>
     </main>
   );
 }
-

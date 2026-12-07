@@ -1,4 +1,4 @@
-﻿﻿"use client";
+﻿"use client";
 import { useState, useEffect } from "react";
 import SuperAdminTab from "./super_admin";
 import ChairmanTab from "./chairman";
@@ -9,15 +9,19 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
   const [tab, setTab] = useState("search");
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
-  // Safely evaluate permissions, defaulting to true if explicitly granted
+  // Safe defaults
+  const perms = user?.permissions || {};
   const isDevOrChair = user.isChairman || user.role === "CHAIRMAN" || user.role === "SUPER_ADMIN";
-  const canSeeSearch = isDevOrChair || user.permissions?.search?.r !== false;
-  const canSeeArrears = isDevOrChair || user.permissions?.arrears?.r !== false;
-  const canSeeSuperAdmin = isDevOrChair || user.permissions?.super_admin?.r === true;
+  
+  // Strict permission checks
+  const canSeeSearch = isDevOrChair || perms.search?.r === true;
+  const canSeeArrears = isDevOrChair || perms.arrears?.r === true;
+  const canSeeSuperAdmin = isDevOrChair || perms.super_admin?.r === true;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("super") === "1" && canSeeSuperAdmin) setIsSuperAdmin(true);
+    else setIsSuperAdmin(false);
   }, [user, canSeeSuperAdmin]);
 
   return (

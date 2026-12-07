@@ -1,4 +1,4 @@
-﻿﻿"use client";
+﻿"use client";
 import { useState } from "react";
 
 export default function Login({ onLogin }: { onLogin: (user: any) => void }) {
@@ -39,11 +39,11 @@ export default function Login({ onLogin }: { onLogin: (user: any) => void }) {
     });
     const data = await res.json();
     if (data.success) {
-      // Pass the permissions returned from the API
+      // Pass a default empty object if permissions are missing to prevent crashes
       onLogin({ 
         ...opData, 
         isSuperAdmin: opData.role === "SUPER_ADMIN",
-        permissions: data.permissions 
+        permissions: data.permissions || {} 
       });
     } else {
       setError(data.message);
