@@ -1,4 +1,4 @@
-﻿"use client";
+﻿﻿"use client";
 import { useState, useEffect } from "react";
 
 export default function ChairmanTab({ user }: { user: any }) {
@@ -168,23 +168,23 @@ export default function ChairmanTab({ user }: { user: any }) {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div className="bg-black border border-gray-700 p-3 rounded text-center">
               <p className="text-xs text-gray-400">Expected</p>
-              <p className="text-lg font-black text-white">â‚¦{summary.totalExpected.toLocaleString()}</p>
+              <p className="text-lg font-black text-white">&#8358;{summary.totalExpected.toLocaleString()}</p>
             </div>
             <div className="bg-black border border-gray-700 p-3 rounded text-center">
               <p className="text-xs text-gray-400">Received</p>
-              <p className="text-lg font-black text-green-400">â‚¦{summary.totalReceived.toLocaleString()}</p>
+              <p className="text-lg font-black text-green-400">&#8358;{summary.totalReceived.toLocaleString()}</p>
             </div>
             <div className="bg-black border border-gray-700 p-3 rounded text-center">
               <p className="text-xs text-gray-400">Donations</p>
-              <p className="text-lg font-black text-blue-400">â‚¦{summary.totalDonations.toLocaleString()}</p>
+              <p className="text-lg font-black text-blue-400">&#8358;{summary.totalDonations.toLocaleString()}</p>
             </div>
             <div className="bg-black border border-gray-700 p-3 rounded text-center">
               <p className="text-xs text-gray-400">Expenses</p>
-              <p className="text-lg font-black text-red-400">â‚¦{summary.totalExpenses.toLocaleString()}</p>
+              <p className="text-lg font-black text-red-400">&#8358;{summary.totalExpenses.toLocaleString()}</p>
             </div>
             <div className="bg-black border border-gray-700 p-3 rounded text-center">
               <p className="text-xs text-gray-400">Balance</p>
-              <p className="text-lg font-black text-amber-300">â‚¦{summary.balance.toLocaleString()}</p>
+              <p className="text-lg font-black text-amber-300">&#8358;{summary.balance.toLocaleString()}</p>
             </div>
           </div>
         </div>
@@ -306,7 +306,7 @@ export default function ChairmanTab({ user }: { user: any }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead><tr className="bg-gray-900 text-amber-300"><th className="p-2 border">Timestamp</th><th className="p-2 border">House Code</th><th className="p-2 border">Name</th><th className="p-2 border">Amount</th><th className="p-2 border">Operator</th><th className="p-2 border">Action</th></tr></thead>
-            <tbody>{auditLogs.map((l, i) => <tr key={i} className="border-b border-gray-800 text-amber-100"><td className="p-2">{new Date(l.timestamp).toLocaleString()}</td><td className="p-2 font-bold text-amber-300">{l.house_code}</td><td className="p-2">{l.resident_name}</td><td className="p-2 text-green-400 font-bold">â‚¦{l.amount_paid}</td><td className="p-2">{l.logging_operator}</td><td className="p-2"><button onClick={() => handleDelete("payment_audit_logs", l.id)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button></td></tr>)}</tbody>
+            <tbody>{auditLogs.map((l, i) => <tr key={i} className="border-b border-gray-800 text-amber-100"><td className="p-2">{new Date(l.timestamp).toLocaleString()}</td><td className="p-2 font-bold text-amber-300">{l.house_code}</td><td className="p-2">{l.resident_name}</td><td className="p-2 text-green-400 font-bold">&#8358;{l.amount_paid}</td><td className="p-2">{l.logging_operator}</td><td className="p-2"><button onClick={() => handleDelete("payment_audit_logs", l.id)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button></td></tr>)}</tbody>
           </table>
         </div>
       )}
@@ -315,7 +315,7 @@ export default function ChairmanTab({ user }: { user: any }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead><tr className="bg-gray-900 text-amber-300"><th className="p-2 border">Timestamp</th><th className="p-2 border">Officer</th><th className="p-2 border">Resident</th><th className="p-2 border">Amount</th><th className="p-2 border">Paid Till</th><th className="p-2 border">Action</th></tr></thead>
-            <tbody>{inflowLogs.map((l, i) => <tr key={i} className="border-b border-gray-800 text-amber-100"><td className="p-2">{new Date(l.timestamp).toLocaleString()}</td><td className="p-2">{l.officer_name}</td><td className="p-2 font-bold">{l.resident_name}</td><td className="p-2 text-green-400 font-bold">â‚¦{l.last_amount_paid}</td><td className="p-2">{l.paid_till}</td><td className="p-2"><button onClick={() => handleDelete("inflow_logs", l.id)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button></td></tr>)}</tbody>
+            <tbody>{inflowLogs.map((l, i) => <tr key={i} className="border-b border-gray-800 text-amber-100"><td className="p-2">{new Date(l.timestamp).toLocaleString()}</td><td className="p-2">{l.officer_name}</td><td className="p-2 font-bold">{l.resident_name}</td><td className="p-2 text-green-400 font-bold">&#8358;{l.last_amount_paid}</td><td className="p-2">{l.paid_till}</td><td className="p-2"><button onClick={() => handleDelete("inflow_logs", l.id)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button></td></tr>)}</tbody>
           </table>
         </div>
       )}
@@ -361,7 +361,7 @@ export default function ChairmanTab({ user }: { user: any }) {
                 <div key={i} className="flex justify-between border-b border-gray-800 p-1">
                   <span>{d.date} - {d.giver} <span className="text-gray-500">({d.details})</span></span>
                   <div className="flex items-center space-x-2">
-                    <span className="text-green-400 font-bold">â‚¦{d.amount}</span>
+                    <span className="text-green-400 font-bold">&#8358;{d.amount}</span>
                     <button onClick={() => handleDelete("donations", d.id)} className="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Del</button>
                   </div>
                 </div>
@@ -376,7 +376,7 @@ export default function ChairmanTab({ user }: { user: any }) {
                 <div key={i} className="flex justify-between border-b border-gray-800 p-1">
                   <span>{e.date} - {e.purpose} <span className="text-gray-500">({e.receiver})</span></span>
                   <div className="flex items-center space-x-2">
-                    <span className="text-red-400 font-bold">â‚¦{e.amount}</span>
+                    <span className="text-red-400 font-bold">&#8358;{e.amount}</span>
                     <button onClick={() => handleDelete("expenses", e.id)} className="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Del</button>
                   </div>
                 </div>

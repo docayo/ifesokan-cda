@@ -1,4 +1,4 @@
-"use client";
+﻿﻿"use client";
 import { useState } from "react";
 
 export default function Login({ onLogin }: { onLogin: (user: any) => void }) {
@@ -19,7 +19,7 @@ export default function Login({ onLogin }: { onLogin: (user: any) => void }) {
     const data = await res.json();
     if (data.success) {
       setOpData(data.operator);
-      if (data.requirePinChange) setStep(3); // Force PIN change
+      if (data.requirePinChange) setStep(3);
       else setStep(2);
     } else {
       setError(data.message);
@@ -39,8 +39,12 @@ export default function Login({ onLogin }: { onLogin: (user: any) => void }) {
     });
     const data = await res.json();
     if (data.success) {
-      // If it was a Super Admin, they need access to the hidden panel
-      onLogin({ ...opData, isSuperAdmin: opData.role === "SUPER_ADMIN" });
+      // Pass the permissions returned from the API
+      onLogin({ 
+        ...opData, 
+        isSuperAdmin: opData.role === "SUPER_ADMIN",
+        permissions: data.permissions 
+      });
     } else {
       setError(data.message);
     }

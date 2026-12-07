@@ -1,4 +1,4 @@
-﻿"use client";
+﻿﻿"use client";
 import { useState, useEffect } from "react";
 
 export default function Olode() {
@@ -49,7 +49,7 @@ export default function Olode() {
                       <td className="p-3 border border-gray-800">{d.houseName}</td>
                       <td className="p-3 border border-gray-800 text-green-400">{d.paidTill}</td><td className="p-3 border border-gray-800">{d.dueDate}</td>
                       <td className="p-3 border border-gray-800 text-center">{d.monthsExpected}</td>
-                      <td className="p-3 border border-gray-800 text-red-400">₦{d.amountExpected.toLocaleString()}</td>
+                      <td className="p-3 border border-gray-800 text-red-400">&#8358;{d.amountExpected.toLocaleString()}</td>
                     </tr>
                   ))}
                 </tbody>

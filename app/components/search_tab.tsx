@@ -1,4 +1,4 @@
-﻿"use client";
+﻿﻿"use client";
 import { useState, useEffect } from "react";
 import { db, refreshLocalCache } from "../lib/offline-db";
 
@@ -122,7 +122,7 @@ export default function SearchTab({ user }: { user: any }) {
               </div>
               <p className="text-xs text-amber-100 font-bold mt-1">{r.streetName}</p>
               <div className="text-xs text-amber-300 font-black mt-2 bg-gray-900 p-2 rounded border border-amber-400">
-                Paid Till: {r.paidTill} | Last Paid: â‚¦{r.lastAmountPaid} ({r.lastPayDate})
+                Paid Till: {r.paidTill} | Last Paid: &#8358;{r.lastAmountPaid} ({r.lastPayDate})
               </div>
             </div>
             <button onClick={() => openModal(r)} className="w-full sm:w-auto mt-3 sm:mt-0 py-2 px-4 bg-amber-400 hover:bg-amber-500 text-black font-black text-xs uppercase rounded shadow">
@@ -154,7 +154,7 @@ export default function SearchTab({ user }: { user: any }) {
                 <input type="date" required value={paymentForm.paymentDate} onChange={e => setPaymentForm({...paymentForm, paymentDate: e.target.value})} className="w-full p-2.5 rounded text-sm" />
               </div>
               <div>
-                <label className="block font-black text-amber-300 mb-1">New Amount Paid (â‚¦)</label>
+                <label className="block font-black text-amber-300 mb-1">New Amount Paid (&#8358;)</label>
                 <input type="number" required value={paymentForm.amountPaid} onChange={e => setPaymentForm({...paymentForm, amountPaid: e.target.value})} className="w-full p-2.5 rounded text-sm" />
               </div>
               <div>

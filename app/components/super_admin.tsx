@@ -1,4 +1,4 @@
-﻿"use client";
+﻿﻿"use client";
 import { useState, useEffect } from "react";
 
 export default function SuperAdminTab({ user }: { user: any }) {
@@ -68,7 +68,7 @@ export default function SuperAdminTab({ user }: { user: any }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
               <h3 className="font-black text-amber-300">Financial Settings</h3>
-              <label className="block text-xs">Monthly Due (₦)</label>
+              <label className="block text-xs">Monthly Due (&#8358;)</label>
               <input type="number" value={settings.monthly_due || "1300"} onChange={e => setSettings({...settings, monthly_due: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
               
               <label className="block text-xs mt-2">Debtors Due Date (YYYY-MM-DD)</label>
