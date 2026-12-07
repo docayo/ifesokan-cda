@@ -25,11 +25,10 @@ export default function ChairmanTab({ user }: { user: any }) {
 
   const perms = user?.permissions || {};
   
-  // Strict permissions
   const canSeeDashboard = perms.financials?.r === true;
   const canSeeFinancials = perms.financials?.r === true;
   const canSeeOperators = perms.operators?.r === true;
-  const canSeePermissions = perms.operators?.r === true; // Assume permissions goes with operators
+  const canSeePermissions = perms.operators?.r === true;
   const canSeeExceptions = perms.settings?.r === true;
   const canSeeAudit = perms.audit?.r === true;
   const canSeeInflow = perms.inflow?.r === true;
@@ -38,7 +37,6 @@ export default function ChairmanTab({ user }: { user: any }) {
   const canWriteFinancials = perms.financials?.w === true;
   const canWriteExceptions = perms.settings?.w === true;
 
-  // Set default tab based on what they can see
   useEffect(() => {
     if (canSeeDashboard) setSubTab("dashboard");
     else if (canSeeFinancials) setSubTab("financials");
@@ -50,9 +48,7 @@ export default function ChairmanTab({ user }: { user: any }) {
 
   const loadData = () => {
     if (subTab === "dashboard" && canSeeDashboard) {
-      fetch("/api/chairman/summary?start=" + startDate + "&end=" + endDate)
-        .then(r => r.json())
-        .then(d => { if(d.success) setSummary(d.summary); });
+      fetch("/api/chairman/summary?start=" + startDate + "&end=" + endDate).then(r => r.json()).then(d => { if(d.success) setSummary(d.summary); });
     }
     if ((subTab === "operators" || subTab === "permissions") && canSeeOperators) {
       fetch("/api/chairman/operators").then(r => r.json()).then(d => setOperators(d.operators || []));
@@ -126,8 +122,8 @@ export default function ChairmanTab({ user }: { user: any }) {
   };
 
   const toggleStatus = async (id: string, currentStatus: boolean, role: string) => {
-    if (role === "CHAIRMAN" || role === "SUPER_ADMIN") return alert("Security Warning: This account cannot be deactivated.");
     if(!canWriteOperators) return alert("No write access.");
+    if (role === "CHAIRMAN" || role === "SUPER_ADMIN") return alert("Security Warning: This account cannot be deactivated.");
     await fetch("/api/chairman/operators", { method: "PATCH", body: JSON.stringify({ id, currentStatus }) });
     loadData();
   };
