@@ -9,13 +9,19 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
   const [tab, setTab] = useState("search");
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
-  const perms = user?.permissions || {};
+  // Bulletproof permission getter
+  const getPerm = (module: string, type: 'r' | 'w' | 'p') => {
+    try {
+      return user?.permissions?.[module]?.[type] === true;
+    } catch (e) {
+      return false;
+    }
+  };
   
-  // Main Tabs
-  const canSearch = perms.resident_search?.r === true;
-  const canArrears = perms.arrears?.r === true;
-  const canPanel = perms.panel?.r === true;
-  const canAdmin = perms.admin?.r === true;
+  const canSearch = getPerm('resident_search', 'r');
+  const canArrears = getPerm('arrears', 'r');
+  const canPanel = getPerm('panel', 'r');
+  const canAdmin = getPerm('admin', 'r');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

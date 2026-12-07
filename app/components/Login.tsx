@@ -39,11 +39,20 @@ export default function Login({ onLogin }: { onLogin: (user: any) => void }) {
     });
     const data = await res.json();
     if (data.success) {
-      // Pass a default empty object if permissions are missing to prevent crashes
+      // Ensure permissions is ALWAYS a valid object, never null/undefined
+      let safePerms = {};
+      try {
+        if (data.permissions && typeof data.permissions === 'object') {
+          safePerms = data.permissions;
+        }
+      } catch (e) {
+        console.error("Failed to parse permissions", e);
+      }
+
       onLogin({ 
         ...opData, 
         isSuperAdmin: opData.role === "SUPER_ADMIN",
-        permissions: data.permissions || {} 
+        permissions: safePerms 
       });
     } else {
       setError(data.message);
