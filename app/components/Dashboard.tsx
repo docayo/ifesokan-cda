@@ -9,23 +9,19 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
   const [tab, setTab] = useState("search");
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
-  // Read permissions strictly. If undefined, default to false.
   const perms = user?.permissions || {};
   
-  // Check specific module access
   const canSearch = perms.search?.r === true;
   const canArrears = perms.arrears?.r === true;
-  const canChairman = perms.operators?.r === true || perms.settings?.r === true; // Chairman needs operators or settings access
+  const canChairman = perms.operators?.r === true || perms.settings?.r === true || perms.financials?.r === true || perms.audit?.r === true;
   const canSuperAdmin = perms.super_admin?.r === true;
 
-  // Check if URL has super=1
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("super") === "1" && canSuperAdmin) setIsSuperAdmin(true);
     else setIsSuperAdmin(false);
   }, [canSuperAdmin]);
 
-  // Set default tab based on what the user is allowed to see
   useEffect(() => {
     if (!canSearch && canArrears) setTab("arrears");
     if (!canSearch && !canArrears && canChairman) setTab("chairman");
@@ -47,10 +43,10 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
           <button onClick={() => setTab("arrears")} className={"flex-1 py-3 px-2 uppercase " + (tab === "arrears" ? "text-amber-300 bg-gray-900 border-b-4 border-amber-400" : "text-amber-100")}>Arrears</button>
         )}
         {canChairman && (
-          <button onClick={() => setTab("chairman")} className={"flex-1 py-3 px-2 uppercase text-red-400 " + (tab === "chairman" ? "bg-black border-b-4 border-red-500" : "")}>Chairman Panel</button>
+          <button onClick={() => setTab("chairman")} className={"flex-1 py-3 px-2 uppercase text-red-400 " + (tab === "chairman" ? "bg-black border-b-4 border-red-500" : "")}>Panel</button>
         )}
         {isSuperAdmin && (
-          <button onClick={() => setTab("superadmin")} className={"flex-1 py-3 px-2 uppercase text-purple-400 " + (tab === "superadmin" ? "bg-black border-b-4 border-purple-500" : "")}>Super Admin</button>
+          <button onClick={() => setTab("superadmin")} className={"flex-1 py-3 px-2 uppercase text-purple-400 " + (tab === "superadmin" ? "bg-black border-b-4 border-purple-500" : "")}>Admin</button>
         )}
       </nav>
 

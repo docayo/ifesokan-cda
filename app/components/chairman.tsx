@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 
 export default function ChairmanTab({ user }: { user: any }) {
-  const [subTab, setSubTab] = useState("dashboard");
+  const [subTab, setSubTab] = useState("");
   const [summary, setSummary] = useState<any>(null);
   const [operators, setOperators] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
@@ -23,27 +23,52 @@ export default function ChairmanTab({ user }: { user: any }) {
   const [showAddOp, setShowAddOp] = useState(false);
   const [newOp, setNewOp] = useState({ name: "", role: "OPERATOR", passkey: "", pin: "", email: "", avatarUrl: "" });
 
+  const perms = user?.permissions || {};
+  
+  // Strict permissions
+  const canSeeDashboard = perms.financials?.r === true;
+  const canSeeFinancials = perms.financials?.r === true;
+  const canSeeOperators = perms.operators?.r === true;
+  const canSeePermissions = perms.operators?.r === true; // Assume permissions goes with operators
+  const canSeeExceptions = perms.settings?.r === true;
+  const canSeeAudit = perms.audit?.r === true;
+  const canSeeInflow = perms.inflow?.r === true;
+  
+  const canWriteOperators = perms.operators?.w === true;
+  const canWriteFinancials = perms.financials?.w === true;
+  const canWriteExceptions = perms.settings?.w === true;
+
+  // Set default tab based on what they can see
+  useEffect(() => {
+    if (canSeeDashboard) setSubTab("dashboard");
+    else if (canSeeFinancials) setSubTab("financials");
+    else if (canSeeOperators) setSubTab("operators");
+    else if (canSeeExceptions) setSubTab("exceptions");
+    else if (canSeeAudit) setSubTab("audit");
+    else if (canSeeInflow) setSubTab("inflow");
+  }, [canSeeDashboard, canSeeFinancials, canSeeOperators, canSeeExceptions, canSeeAudit, canSeeInflow]);
+
   const loadData = () => {
-    if (subTab === "dashboard") {
+    if (subTab === "dashboard" && canSeeDashboard) {
       fetch("/api/chairman/summary?start=" + startDate + "&end=" + endDate)
         .then(r => r.json())
         .then(d => { if(d.success) setSummary(d.summary); });
     }
-    if (subTab === "operators" || subTab === "permissions") {
+    if ((subTab === "operators" || subTab === "permissions") && canSeeOperators) {
       fetch("/api/chairman/operators").then(r => r.json()).then(d => setOperators(d.operators || []));
     }
-    if (subTab === "audit") {
+    if (subTab === "audit" && canSeeAudit) {
       fetch("/api/chairman/audit").then(r => r.json()).then(d => setAuditLogs(d.logs || []));
     }
-    if (subTab === "inflow") {
+    if (subTab === "inflow" && canSeeInflow) {
       fetch("/api/chairman/inflow").then(r => r.json()).then(d => setInflowLogs(d.logs || []));
     }
-    if (subTab === "financials") {
+    if (subTab === "financials" && canSeeFinancials) {
       fetch("/api/residents").then(r => r.json()).then(d => setResidents(d.residents || []));
       fetch("/api/finance?type=donation").then(r => r.json()).then(d => setDonations(d.data || []));
       fetch("/api/finance?type=expense").then(r => r.json()).then(d => setExpenses(d.data || []));
     }
-    if (subTab === "exceptions") {
+    if (subTab === "exceptions" && canSeeExceptions) {
       fetch("/api/exceptions").then(r => r.json()).then(d => setExceptions(d.exceptions || []));
       fetch("/api/residents").then(r => r.json()).then(d => setResidents(d.residents || []));
     }
@@ -53,24 +78,28 @@ export default function ChairmanTab({ user }: { user: any }) {
 
   const saveDonation = async (e: any) => {
     e.preventDefault();
+    if(!canWriteFinancials) return alert("No write access.");
     await fetch("/api/finance", { method: "POST", body: JSON.stringify({ ...donForm, type: "donation", logged_by: user.name }) });
     setMsg("Donation saved!"); setDonForm({ date: "", amount: "", details: "", giver: "" }); loadData();
   };
 
   const saveExpense = async (e: any) => {
     e.preventDefault();
+    if(!canWriteFinancials) return alert("No write access.");
     await fetch("/api/finance", { method: "POST", body: JSON.stringify({ ...expForm, type: "expense", logged_by: user.name }) });
     setMsg("Expense saved!"); setExpForm({ date: "", purpose: "", amount: "", receiver: "", account_number: "" }); loadData();
   };
 
   const saveConnectionFee = async (e: any) => {
     e.preventDefault();
+    if(!canWriteFinancials) return alert("No write access.");
     await fetch("/api/residents/payment", { method: "POST", body: JSON.stringify({ rowIndex: connForm.residentId, connectionFee: connForm.amount, operatorName: user.name, operatorRole: user.role }) });
     setMsg("Connection Fee recorded!"); setConnForm({ residentId: "", amount: "" }); loadData();
   };
 
   const submitNewOperator = async (e: any) => {
     e.preventDefault();
+    if(!canWriteOperators) return alert("No write access.");
     const defaultPerms = {
       search: { r: true, w: false, p: false },
       arrears: { r: true, w: false, p: false },
@@ -98,11 +127,13 @@ export default function ChairmanTab({ user }: { user: any }) {
 
   const toggleStatus = async (id: string, currentStatus: boolean, role: string) => {
     if (role === "CHAIRMAN" || role === "SUPER_ADMIN") return alert("Security Warning: This account cannot be deactivated.");
+    if(!canWriteOperators) return alert("No write access.");
     await fetch("/api/chairman/operators", { method: "PATCH", body: JSON.stringify({ id, currentStatus }) });
     loadData();
   };
 
   const togglePermission = async (id: string, module: string, field: string, currentPermissions: any) => {
+    if(!canWriteOperators) return alert("No write access.");
     const p = currentPermissions?.[module] || { r: false, w: false, p: false };
     const newPerms = { ...currentPermissions, [module]: { ...p, [field]: !p[field] } };
     await fetch("/api/chairman/operators", { method: "PATCH", body: JSON.stringify({ id, permissions: newPerms }) });
@@ -110,6 +141,7 @@ export default function ChairmanTab({ user }: { user: any }) {
   };
 
   const toggleException = async (residentId: string) => {
+    if(!canWriteExceptions) return alert("No write access.");
     const isExcepted = exceptions.includes(residentId);
     await fetch("/api/exceptions", { method: "POST", body: JSON.stringify({ residentId, isExcepted }) });
     if (isExcepted) setExceptions(exceptions.filter(id => id !== residentId));
@@ -117,6 +149,7 @@ export default function ChairmanTab({ user }: { user: any }) {
   };
 
   const handleDelete = async (table: string, id: string) => {
+    if(!canWriteFinancials && !canWriteOperators) return alert("No delete access.");
     if (!confirm("Are you sure you want to permanently delete this record? This cannot be undone.")) return;
     const url = "/api/delete?table=" + table + "&id=" + id;
     const res = await fetch(url, { method: "DELETE" });
@@ -135,15 +168,17 @@ export default function ChairmanTab({ user }: { user: any }) {
       
       <div className="flex justify-between items-center border-b-2 border-red-600 pb-2">
         <div>
-          <h2 className="text-lg font-black text-red-500 uppercase tracking-widest">Executive Audit & Control</h2>
-          <p className="text-xs text-amber-200 font-extrabold">Chairman / Developer Suite</p>
+          <h2 className="text-lg font-black text-red-500 uppercase tracking-widest">Control</h2>
+          <p className="text-xs text-amber-200 font-extrabold">Suite</p>
         </div>
-        <button onClick={() => setShowAddOp(!showAddOp)} className="bg-green-600 hover:bg-green-700 text-white font-black text-xs px-4 py-2 rounded shadow uppercase">
-          {showAddOp ? "Close Form" : "+ Add Operator"}
-        </button>
+        {canSeeOperators && canWriteOperators && (
+          <button onClick={() => setShowAddOp(!showAddOp)} className="bg-green-600 hover:bg-green-700 text-white font-black text-xs px-4 py-2 rounded shadow uppercase">
+            {showAddOp ? "Close Form" : "+ Add Operator"}
+          </button>
+        )}
       </div>
 
-      {showAddOp && (
+      {showAddOp && canWriteOperators && (
         <div className="bg-black border-2 border-green-500 p-4 rounded-lg mb-4">
           <h3 className="text-green-400 font-black mb-3 uppercase">New Operator Details</h3>
           <form onSubmit={submitNewOperator} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
@@ -159,16 +194,30 @@ export default function ChairmanTab({ user }: { user: any }) {
       )}
 
       <div className="flex flex-wrap gap-2 border-b border-gray-800 pb-2 text-xs font-black">
-        <button onClick={() => setSubTab("dashboard")} className={"px-3 py-2 rounded " + (subTab === "dashboard" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Dashboard Summary</button>
-        <button onClick={() => setSubTab("financials")} className={"px-3 py-2 rounded " + (subTab === "financials" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Income & Expenses</button>
-        <button onClick={() => setSubTab("operators")} className={"px-3 py-2 rounded " + (subTab === "operators" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Operators</button>
-        <button onClick={() => setSubTab("permissions")} className={"px-3 py-2 rounded " + (subTab === "permissions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Permissions Matrix</button>
-        <button onClick={() => setSubTab("exceptions")} className={"px-3 py-2 rounded " + (subTab === "exceptions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Exceptions</button>
-        <button onClick={() => setSubTab("audit")} className={"px-3 py-2 rounded " + (subTab === "audit" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Audit Logs</button>
-        <button onClick={() => setSubTab("inflow")} className={"px-3 py-2 rounded " + (subTab === "inflow" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Inflow Logs</button>
+        {canSeeDashboard && (
+          <button onClick={() => setSubTab("dashboard")} className={"px-3 py-2 rounded " + (subTab === "dashboard" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Dashboard Summary</button>
+        )}
+        {canSeeFinancials && (
+          <button onClick={() => setSubTab("financials")} className={"px-3 py-2 rounded " + (subTab === "financials" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Income & Expenses</button>
+        )}
+        {canSeeOperators && (
+          <button onClick={() => setSubTab("operators")} className={"px-3 py-2 rounded " + (subTab === "operators" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Operators</button>
+        )}
+        {canSeePermissions && (
+          <button onClick={() => setSubTab("permissions")} className={"px-3 py-2 rounded " + (subTab === "permissions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Permissions Matrix</button>
+        )}
+        {canSeeExceptions && (
+          <button onClick={() => setSubTab("exceptions")} className={"px-3 py-2 rounded " + (subTab === "exceptions" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Exceptions</button>
+        )}
+        {canSeeAudit && (
+          <button onClick={() => setSubTab("audit")} className={"px-3 py-2 rounded " + (subTab === "audit" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Audit Logs</button>
+        )}
+        {canSeeInflow && (
+          <button onClick={() => setSubTab("inflow")} className={"px-3 py-2 rounded " + (subTab === "inflow" ? "bg-red-900 text-white" : "bg-gray-900 text-amber-200")}>Inflow Logs</button>
+        )}
       </div>
 
-      {subTab === "dashboard" && summary && (
+      {subTab === "dashboard" && canSeeDashboard && summary && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <h3 className="font-black text-amber-300 text-lg">Financial Summary</h3>
@@ -205,7 +254,7 @@ export default function ChairmanTab({ user }: { user: any }) {
         </div>
       )}
 
-      {subTab === "exceptions" && (
+      {subTab === "exceptions" && canSeeExceptions && (
         <div className="space-y-4">
           <h3 className="font-black text-amber-300">Debtor Exceptions (Grouped by Street)</h3>
           <div className="max-h-96 overflow-y-auto border border-gray-700 rounded p-2 bg-black space-y-2">
@@ -230,7 +279,7 @@ export default function ChairmanTab({ user }: { user: any }) {
                 <div className="p-2 space-y-1 bg-black border-t border-gray-700">
                   {group.map(r => (
                     <label key={r.id} className="flex items-center space-x-3 p-2 hover:bg-gray-800 rounded cursor-pointer border-b border-gray-800 last:border-0">
-                      <input type="checkbox" checked={exceptions.includes(r.id)} onChange={() => toggleException(r.id)} className="w-4 h-4 text-amber-500 rounded" />
+                      <input type="checkbox" checked={exceptions.includes(r.id)} onChange={() => toggleException(r.id)} disabled={!canWriteExceptions} className="w-4 h-4 text-amber-500 rounded disabled:opacity-50" />
                       <span className="text-white font-bold">{r.houseName || r.residentName}</span>
                       <span className="text-gray-400 text-xs">({r.houseNumber || r.residentId})</span>
                     </label>
@@ -242,7 +291,7 @@ export default function ChairmanTab({ user }: { user: any }) {
         </div>
       )}
 
-      {subTab === "permissions" && (
+      {subTab === "permissions" && canSeePermissions && (
         <div className="space-y-4">
           <h3 className="font-black text-amber-300 text-lg">Module Access Matrix (Read / Write / Print)</h3>
           <div className="overflow-x-auto">
@@ -268,15 +317,15 @@ export default function ChairmanTab({ user }: { user: any }) {
                         <td key={op.rowIndex} className="p-2 border border-gray-700 text-center">
                           <div className="flex justify-center space-x-3">
                             <label className="flex flex-col items-center cursor-pointer">
-                              <input type="checkbox" checked={p.r} onChange={() => togglePermission(op.rowIndex, module, 'r', op.permissions)} className="w-3.5 h-3.5 mb-0.5" />
+                              <input type="checkbox" checked={p.r} onChange={() => togglePermission(op.rowIndex, module, 'r', op.permissions)} disabled={!canWriteOperators} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
                               <span className="text-[10px] text-amber-300 font-black">R</span>
                             </label>
                             <label className="flex flex-col items-center cursor-pointer">
-                              <input type="checkbox" checked={p.w} onChange={() => togglePermission(op.rowIndex, module, 'w', op.permissions)} className="w-3.5 h-3.5 mb-0.5" />
+                              <input type="checkbox" checked={p.w} onChange={() => togglePermission(op.rowIndex, module, 'w', op.permissions)} disabled={!canWriteOperators} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
                               <span className="text-[10px] text-amber-300 font-black">W</span>
                             </label>
                             <label className="flex flex-col items-center cursor-pointer">
-                              <input type="checkbox" checked={p.p} onChange={() => togglePermission(op.rowIndex, module, 'p', op.permissions)} className="w-3.5 h-3.5 mb-0.5" />
+                              <input type="checkbox" checked={p.p} onChange={() => togglePermission(op.rowIndex, module, 'p', op.permissions)} disabled={!canWriteOperators} className="w-3.5 h-3.5 mb-0.5 disabled:opacity-50" />
                               <span className="text-[10px] text-amber-300 font-black">P</span>
                             </label>
                           </div>
@@ -291,7 +340,7 @@ export default function ChairmanTab({ user }: { user: any }) {
         </div>
       )}
 
-      {subTab === "operators" && (
+      {subTab === "operators" && canSeeOperators && (
         <div className="space-y-3">
           {operators.map(op => (
             <div key={op.rowIndex} className="bg-gray-900 border-2 border-gray-700 rounded-lg p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -307,7 +356,7 @@ export default function ChairmanTab({ user }: { user: any }) {
               {(op.isChairmanAccount || op.role === "SUPER_ADMIN") ? (
                 <span className="text-xs font-black text-red-400 uppercase border-2 border-red-500 px-3 py-1.5 rounded bg-black">Non-Deactivatable</span>
               ) : (
-                <button onClick={() => toggleStatus(op.rowIndex, op.isActive, op.role)} className={"py-2 px-4 text-white font-black text-xs uppercase rounded shadow " + (op.isActive ? "bg-red-600" : "bg-green-600")}>
+                <button onClick={() => toggleStatus(op.rowIndex, op.isActive, op.role)} disabled={!canWriteOperators} className={"py-2 px-4 text-white font-black text-xs uppercase rounded shadow disabled:opacity-50 " + (op.isActive ? "bg-red-600" : "bg-green-600")}>
                   {op.isActive ? "Deactivate" : "Activate"}
                 </button>
               )}
@@ -316,54 +365,54 @@ export default function ChairmanTab({ user }: { user: any }) {
         </div>
       )}
 
-      {subTab === "audit" && (
+      {subTab === "audit" && canSeeAudit && (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead><tr className="bg-gray-900 text-amber-300"><th className="p-2 border">Timestamp</th><th className="p-2 border">House Code</th><th className="p-2 border">Name</th><th className="p-2 border">Amount</th><th className="p-2 border">Operator</th><th className="p-2 border">Action</th></tr></thead>
-            <tbody>{auditLogs.map((l, i) => <tr key={i} className="border-b border-gray-800 text-amber-100"><td className="p-2">{new Date(l.timestamp).toLocaleString()}</td><td className="p-2 font-bold text-amber-300">{l.house_code}</td><td className="p-2">{l.resident_name}</td><td className="p-2 text-green-400 font-bold">&#8358;{l.amount_paid}</td><td className="p-2">{l.logging_operator}</td><td className="p-2"><button onClick={() => handleDelete("payment_audit_logs", l.id)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button></td></tr>)}</tbody>
+            <tbody>{auditLogs.map((l, i) => <tr key={i} className="border-b border-gray-800 text-amber-100"><td className="p-2">{new Date(l.timestamp).toLocaleString()}</td><td className="p-2 font-bold text-amber-300">{l.house_code}</td><td className="p-2">{l.resident_name}</td><td className="p-2 text-green-400 font-bold">&#8358;{l.amount_paid}</td><td className="p-2">{l.logging_operator}</td><td className="p-2">{canWriteOperators && <button onClick={() => handleDelete("payment_audit_logs", l.id)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button>}</td></tr>)}</tbody>
           </table>
         </div>
       )}
 
-      {subTab === "inflow" && (
+      {subTab === "inflow" && canSeeInflow && (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead><tr className="bg-gray-900 text-amber-300"><th className="p-2 border">Timestamp</th><th className="p-2 border">Officer</th><th className="p-2 border">Resident</th><th className="p-2 border">Amount</th><th className="p-2 border">Paid Till</th><th className="p-2 border">Action</th></tr></thead>
-            <tbody>{inflowLogs.map((l, i) => <tr key={i} className="border-b border-gray-800 text-amber-100"><td className="p-2">{new Date(l.timestamp).toLocaleString()}</td><td className="p-2">{l.officer_name}</td><td className="p-2 font-bold">{l.resident_name}</td><td className="p-2 text-green-400 font-bold">&#8358;{l.last_amount_paid}</td><td className="p-2">{l.paid_till}</td><td className="p-2"><button onClick={() => handleDelete("inflow_logs", l.id)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button></td></tr>)}</tbody>
+            <tbody>{inflowLogs.map((l, i) => <tr key={i} className="border-b border-gray-800 text-amber-100"><td className="p-2">{new Date(l.timestamp).toLocaleString()}</td><td className="p-2">{l.officer_name}</td><td className="p-2 font-bold">{l.resident_name}</td><td className="p-2 text-green-400 font-bold">&#8358;{l.last_amount_paid}</td><td className="p-2">{l.paid_till}</td><td className="p-2">{canWriteOperators && <button onClick={() => handleDelete("inflow_logs", l.id)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button>}</td></tr>)}</tbody>
           </table>
         </div>
       )}
 
-      {subTab === "financials" && (
+      {subTab === "financials" && canSeeFinancials && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-black border border-gray-700 p-4 rounded">
               <h3 className="font-black text-green-400 mb-2">Record Donation</h3>
               <form onSubmit={saveDonation} className="space-y-2 text-xs">
-                <input type="date" required value={donForm.date} onChange={e => setDonForm({...donForm, date: e.target.value})} className="w-full p-2 rounded" />
-                <input type="number" required placeholder="Amount" value={donForm.amount} onChange={e => setDonForm({...donForm, amount: e.target.value})} className="w-full p-2 rounded" />
-                <input type="text" required placeholder="Giver Name" value={donForm.giver} onChange={e => setDonForm({...donForm, giver: e.target.value})} className="w-full p-2 rounded" />
-                <button type="submit" className="w-full bg-green-600 text-white p-2 rounded font-bold">Save</button>
+                <input type="date" required value={donForm.date} onChange={e => setDonForm({...donForm, date: e.target.value})} className="w-full p-2 rounded" disabled={!canWriteFinancials} />
+                <input type="number" required placeholder="Amount" value={donForm.amount} onChange={e => setDonForm({...donForm, amount: e.target.value})} className="w-full p-2 rounded" disabled={!canWriteFinancials} />
+                <input type="text" required placeholder="Giver Name" value={donForm.giver} onChange={e => setDonForm({...donForm, giver: e.target.value})} className="w-full p-2 rounded" disabled={!canWriteFinancials} />
+                <button type="submit" disabled={!canWriteFinancials} className="w-full bg-green-600 text-white p-2 rounded font-bold disabled:opacity-50">Save</button>
               </form>
             </div>
             <div className="bg-black border border-gray-700 p-4 rounded">
               <h3 className="font-black text-red-400 mb-2">Record Expense</h3>
               <form onSubmit={saveExpense} className="space-y-2 text-xs">
-                <input type="date" required value={expForm.date} onChange={e => setExpForm({...expForm, date: e.target.value})} className="w-full p-2 rounded" />
-                <input type="number" required placeholder="Amount" value={expForm.amount} onChange={e => setExpForm({...expForm, amount: e.target.value})} className="w-full p-2 rounded" />
-                <input type="text" required placeholder="Purpose" value={expForm.purpose} onChange={e => setExpForm({...expForm, purpose: e.target.value})} className="w-full p-2 rounded" />
-                <button type="submit" className="w-full bg-red-600 text-white p-2 rounded font-bold">Save</button>
+                <input type="date" required value={expForm.date} onChange={e => setExpForm({...expForm, date: e.target.value})} className="w-full p-2 rounded" disabled={!canWriteFinancials} />
+                <input type="number" required placeholder="Amount" value={expForm.amount} onChange={e => setExpForm({...expForm, amount: e.target.value})} className="w-full p-2 rounded" disabled={!canWriteFinancials} />
+                <input type="text" required placeholder="Purpose" value={expForm.purpose} onChange={e => setExpForm({...expForm, purpose: e.target.value})} className="w-full p-2 rounded" disabled={!canWriteFinancials} />
+                <button type="submit" disabled={!canWriteFinancials} className="w-full bg-red-600 text-white p-2 rounded font-bold disabled:opacity-50">Save</button>
               </form>
             </div>
             <div className="bg-black border border-gray-700 p-4 rounded">
               <h3 className="font-black text-amber-400 mb-2">Connection Fee</h3>
               <form onSubmit={saveConnectionFee} className="space-y-2 text-xs">
-                <select required value={connForm.residentId} onChange={e => setConnForm({...connForm, residentId: e.target.value})} className="w-full p-2 rounded">
+                <select required value={connForm.residentId} onChange={e => setConnForm({...connForm, residentId: e.target.value})} className="w-full p-2 rounded" disabled={!canWriteFinancials}>
                   <option value="">Select Resident</option>
                   {residents.map(r => <option key={r.id} value={r.id}>{r.residentId} - {r.residentName}</option>)}
                 </select>
-                <input type="number" required placeholder="Amount" value={connForm.amount} onChange={e => setConnForm({...connForm, amount: e.target.value})} className="w-full p-2 rounded" />
-                <button type="submit" className="w-full bg-amber-600 text-white p-2 rounded font-bold">Save</button>
+                <input type="number" required placeholder="Amount" value={connForm.amount} onChange={e => setConnForm({...connForm, amount: e.target.value})} className="w-full p-2 rounded" disabled={!canWriteFinancials} />
+                <button type="submit" disabled={!canWriteFinancials} className="w-full bg-amber-600 text-white p-2 rounded font-bold disabled:opacity-50">Save</button>
               </form>
             </div>
           </div>
@@ -376,7 +425,7 @@ export default function ChairmanTab({ user }: { user: any }) {
                   <span>{d.date} - {d.giver} <span className="text-gray-500">({d.details})</span></span>
                   <div className="flex items-center space-x-2">
                     <span className="text-green-400 font-bold">&#8358;{d.amount}</span>
-                    <button onClick={() => handleDelete("donations", d.id)} className="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Del</button>
+                    {canWriteFinancials && <button onClick={() => handleDelete("donations", d.id)} className="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Del</button>}
                   </div>
                 </div>
               ))}
@@ -391,7 +440,7 @@ export default function ChairmanTab({ user }: { user: any }) {
                   <span>{e.date} - {e.purpose} <span className="text-gray-500">({e.receiver})</span></span>
                   <div className="flex items-center space-x-2">
                     <span className="text-red-400 font-bold">&#8358;{e.amount}</span>
-                    <button onClick={() => handleDelete("expenses", e.id)} className="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Del</button>
+                    {canWriteFinancials && <button onClick={() => handleDelete("expenses", e.id)} className="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Del</button>}
                   </div>
                 </div>
               ))}

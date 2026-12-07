@@ -1,4 +1,4 @@
-﻿﻿"use client";
+﻿"use client";
 import { useState, useEffect } from "react";
 
 export default function SuperAdminTab({ user }: { user: any }) {
@@ -12,19 +12,23 @@ export default function SuperAdminTab({ user }: { user: any }) {
   const currentPasscode = String(d.getMonth() + 1).padStart(2, '0') + d.getFullYear();
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://yourdomain.com';
 
-  // Permissions checks
-  const canManageSettings = user?.role === "SUPER_ADMIN" || user?.role === "CHAIRMAN" || user?.permissions?.settings?.w === true;
-  const canManageExceptions = user?.role === "SUPER_ADMIN" || user?.role === "CHAIRMAN" || user?.permissions?.super_admin?.w === true;
+  const perms = user?.permissions || {};
+  
+  const canSettingsRead = perms.settings?.r === true;
+  const canSettingsWrite = perms.settings?.w === true;
+  const canExceptionsWrite = perms.settings?.w === true; // Exceptions grouped under settings
 
   useEffect(() => {
-    fetch("/api/settings").then(r => r.json()).then(d => {
-      if (d.success) {
-        const obj: any = {};
-        d.settings.forEach((s: any) => obj[s.key] = s.value);
-        setSettings(obj);
-      }
-    });
-  }, []);
+    if (canSettingsRead) {
+      fetch("/api/settings").then(r => r.json()).then(d => {
+        if (d.success) {
+          const obj: any = {};
+          d.settings.forEach((s: any) => obj[s.key] = s.value);
+          setSettings(obj);
+        }
+      });
+    }
+  }, [canSettingsRead]);
 
   const loadExceptions = () => {
     fetch("/api/exceptions").then(r => r.json()).then(d => setExceptions(d.exceptions || []));
@@ -33,6 +37,7 @@ export default function SuperAdminTab({ user }: { user: any }) {
   };
 
   const toggleException = async (residentId: string) => {
+    if (!canExceptionsWrite) return alert("No write access.");
     const isExcepted = exceptions.includes(residentId);
     await fetch("/api/exceptions", { method: "POST", body: JSON.stringify({ residentId, isExcepted }) });
     if (isExcepted) setExceptions(exceptions.filter(id => id !== residentId));
@@ -40,6 +45,7 @@ export default function SuperAdminTab({ user }: { user: any }) {
   };
 
   const save = async (specificKey?: string) => {
+    if (!canSettingsWrite) return alert("No write access.");
     setMsg("Saving...");
     const payload = specificKey ? { [specificKey]: settings[specificKey] } : settings;
     const res = await fetch("/api/settings", { method: "POST", body: JSON.stringify(payload) });
@@ -51,44 +57,44 @@ export default function SuperAdminTab({ user }: { user: any }) {
   return (
     <div className="space-y-6 text-sm">
       <div className="border-b-2 border-purple-500 pb-2">
-        <h2 className="text-xl font-black text-purple-400 uppercase tracking-widest">Super Admin Control</h2>
+        <h2 className="text-xl font-black text-purple-400 uppercase tracking-widest">Admin Control</h2>
         <p className="text-xs text-amber-200">System Variables, URLs, and Security</p>
       </div>
       
       {msg && <p className="text-green-400 font-bold bg-green-900/30 p-2 rounded border border-green-500">{msg}</p>}
 
-      {canManageSettings && (
+      {canSettingsRead && (
         <>
           <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
             <h3 className="font-black text-amber-300">Marquee Editor (Shows on All Pages)</h3>
-            <textarea rows={3} value={settings.marquee_text || ""} onChange={e => setSettings({...settings, marquee_text: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
-            <button onClick={() => save('marquee_text')} className="bg-amber-600 hover:bg-amber-500 text-white font-black px-4 py-2 rounded shadow uppercase text-xs">Save Marquee Only</button>
+            <textarea rows={3} value={settings.marquee_text || ""} onChange={e => setSettings({...settings, marquee_text: e.target.value})} disabled={!canSettingsWrite} className="w-full p-2 rounded text-black font-bold disabled:opacity-50" />
+            {canSettingsWrite && <button onClick={() => save('marquee_text')} className="bg-amber-600 hover:bg-amber-500 text-white font-black px-4 py-2 rounded shadow uppercase text-xs">Save Marquee Only</button>}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
               <h3 className="font-black text-amber-300">Financial Settings</h3>
               <label className="block text-xs">Monthly Due (&#8358;)</label>
-              <input type="number" value={settings.monthly_due || "1300"} onChange={e => setSettings({...settings, monthly_due: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
+              <input type="number" value={settings.monthly_due || "1300"} onChange={e => setSettings({...settings, monthly_due: e.target.value})} disabled={!canSettingsWrite} className="w-full p-2 rounded text-black font-bold disabled:opacity-50" />
               
               <label className="block text-xs mt-2">Debtors Due Date (YYYY-MM-DD)</label>
-              <input type="date" value={settings.due_date || "2026-12-31"} onChange={e => setSettings({...settings, due_date: e.target.value})} className="w-full p-2 rounded text-black font-bold" />
+              <input type="date" value={settings.due_date || "2026-12-31"} onChange={e => setSettings({...settings, due_date: e.target.value})} disabled={!canSettingsWrite} className="w-full p-2 rounded text-black font-bold disabled:opacity-50" />
             </div>
 
             <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
               <h3 className="font-black text-red-400">Public Debtors List (/olode)</h3>
               <p className="text-xs text-gray-400">Toggle this to publish or hide the public debtors list.</p>
-              <button onClick={() => setSettings({...settings, publish_debtors: settings.publish_debtors === 'true' ? 'false' : 'true'})} className={"w-full py-2 font-black uppercase rounded " + (settings.publish_debtors === 'true' ? 'bg-green-600 text-white' : 'bg-red-600 text-white')}>
+              <button onClick={() => setSettings({...settings, publish_debtors: settings.publish_debtors === 'true' ? 'false' : 'true'})} disabled={!canSettingsWrite} className={"w-full py-2 font-black uppercase rounded disabled:opacity-50 " + (settings.publish_debtors === 'true' ? 'bg-green-600 text-white' : 'bg-red-600 text-white')}>
                 {settings.publish_debtors === 'true' ? "Published (Click to Hide)" : "Hidden (Click to Publish)"}
               </button>
               
-              {canManageExceptions && (
+              {canExceptionsWrite && (
                 <button onClick={loadExceptions} className="w-full py-2 mt-2 bg-gray-700 text-white font-black uppercase rounded hover:bg-gray-600">Manage Debtor Exceptions</button>
               )}
             </div>
           </div>
 
-          {showExceptions && canManageExceptions && (
+          {showExceptions && canExceptionsWrite && (
             <div className="bg-black border border-gray-700 p-4 rounded-lg space-y-3">
               <h3 className="font-black text-amber-300">Debtor Exceptions (Grouped by Street)</h3>
               <div className="max-h-96 overflow-y-auto border border-gray-700 rounded p-2 bg-black space-y-2">
@@ -125,7 +131,9 @@ export default function SuperAdminTab({ user }: { user: any }) {
             </div>
           )}
 
-          <button onClick={() => save()} className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase rounded shadow-lg">Save All Super Admin Settings</button>
+          {canSettingsWrite && (
+            <button onClick={() => save()} className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase rounded shadow-lg">Save All Settings</button>
+          )}
         </>
       )}
 
