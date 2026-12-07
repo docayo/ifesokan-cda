@@ -10,9 +10,24 @@ export default function Home() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    // If they have ?super=1, show the portal. Otherwise, show the warning.
+    
+    // If they have ?super=1, show the portal and clear stubborn caches
     if (params.get("super") === "1") {
       setIsAuthorizedView(true);
+      
+      // Force clear Service Worker and Caches for returning users
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for(let registration of registrations) {
+            registration.unregister();
+          }
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then(function(names) {
+          for (let name of names) caches.delete(name);
+        });
+      }
     }
 
     fetch('/api/settings', { cache: 'no-store' })
