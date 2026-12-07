@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { SignJWT } from 'jose';
 
@@ -18,17 +18,21 @@ export async function POST(req: Request) {
     if (currentPin !== op.pin) return NextResponse.json({ success: false, message: "Invalid PIN." });
   }
 
-  // Fallback permissions if none exist
+  // Ensure permissions are always an object
   const defaultPerms = {
     search: { r: true, w: false, p: false },
     arrears: { r: true, w: false, p: false },
     financials: { r: false, w: false, p: false },
     audit: { r: false, w: false, p: false },
     inflow: { r: false, w: false, p: false },
-    operators: { r: false, w: false, p: false }
+    operators: { r: false, w: false, p: false },
+    super_admin: { r: false, w: false, p: false },
+    settings: { r: false, w: false, p: false }
   };
   
-  const userPerms = op.permissions || defaultPerms;
+  let userPerms = op.permissions || defaultPerms;
+  // Deep merge to ensure all keys exist even if DB is missing some
+  userPerms = { ...defaultPerms, ...userPerms };
 
   const token = await new SignJWT({ 
     id: op.id, 
@@ -42,7 +46,7 @@ export async function POST(req: Request) {
     .setExpirationTime('24h')
     .sign(getSecret());
 
-  const res = NextResponse.json({ success: true });
+  const res = NextResponse.json({ success: true, permissions: userPerms });
   res.cookies.set('ifesokan_session', token, { httpOnly: true, secure: true, maxAge: 86400, path: '/' });
   return res;
 }

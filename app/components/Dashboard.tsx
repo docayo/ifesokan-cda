@@ -9,16 +9,16 @@ export default function Dashboard({ user, onLogout }: { user: any, onLogout: () 
   const [tab, setTab] = useState("search");
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const hasSuperAccess = user.isChairman || user.role === "CHAIRMAN" || user.role === "SUPER_ADMIN" || user.permissions?.super_admin?.r === true;
-    if (params.get("super") === "1" && hasSuperAccess) setIsSuperAdmin(true);
-  }, [user]);
-
+  // Safely evaluate permissions, defaulting to true if explicitly granted
   const isDevOrChair = user.isChairman || user.role === "CHAIRMAN" || user.role === "SUPER_ADMIN";
-  
   const canSeeSearch = isDevOrChair || user.permissions?.search?.r !== false;
   const canSeeArrears = isDevOrChair || user.permissions?.arrears?.r !== false;
+  const canSeeSuperAdmin = isDevOrChair || user.permissions?.super_admin?.r === true;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("super") === "1" && canSeeSuperAdmin) setIsSuperAdmin(true);
+  }, [user, canSeeSuperAdmin]);
 
   return (
     <div className="space-y-4">
