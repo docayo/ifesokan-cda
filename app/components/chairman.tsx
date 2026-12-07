@@ -1,5 +1,6 @@
 ﻿"use client";
-import { useState, useEffect } from "react";`nimport { refreshLocalCache } from "../lib/offline-db";
+import { useState, useEffect } from "react";
+import { refreshLocalCache } from "../lib/offline-db";
 
 export default function ChairmanTab({ user }: { user: any }) {
   const [subTab, setSubTab] = useState("");
@@ -194,8 +195,8 @@ export default function ChairmanTab({ user }: { user: any }) {
       alert(data.message);
       setShowAddResident(false);
       setNewResForm({ line: "A", residentId: "", residentName: "", streetName: "", houseNumber: "", houseName: "", paymentDate: new Date().toISOString().split("T")[0], amountPaid: "", paidTillStatus: "", remarks: "", connectionFee: "" });
-      loadData(); // Refresh local state
-      refreshLocalCache(); // Update offline cache
+      loadData();
+      refreshLocalCache();
     } else {
       alert(data.message);
     }
@@ -357,32 +358,7 @@ export default function ChairmanTab({ user }: { user: any }) {
                     <td className="p-2 font-bold uppercase border border-gray-700 bg-black">{module.replace(/_/g, ' ')}</td>
                     {operators.filter(o => !o.isChairmanAccount).map(op => {
                       const p = op.permissions?.[module] || { r: false, w: false, p: false };
-                      const submitNewResident = async (e: any) => {
-    e.preventDefault();
-    if (!canWriteFinancials) return alert("No write access.");
-    
-    const res = await fetch("/api/residents/add", {
-      method: "POST",
-      body: JSON.stringify({
-        ...newResForm,
-        operatorName: user.name,
-        operatorRole: user.role
-      })
-    });
-    const data = await res.json();
-    
-    if (data.success) {
-      alert(data.message);
-      setShowAddResident(false);
-      setNewResForm({ line: "A", residentId: "", residentName: "", streetName: "", houseNumber: "", houseName: "", paymentDate: new Date().toISOString().split("T")[0], amountPaid: "", paidTillStatus: "", remarks: "", connectionFee: "" });
-      loadData(); // Refresh local state
-      refreshLocalCache(); // Update offline cache
-    } else {
-      alert(data.message);
-    }
-  };
-
-  return (
+                      return (
                         <td key={op.rowIndex} className="p-2 border border-gray-700 text-center">
                           <div className="flex justify-center space-x-3">
                             <label className="flex flex-col items-center cursor-pointer">
@@ -454,6 +430,15 @@ export default function ChairmanTab({ user }: { user: any }) {
 
       {subTab === "financials" && canSeeFinancials && (
         <div className="space-y-6">
+          <div className="flex justify-between items-center border-b border-gray-700 pb-2 mb-4">
+            <h3 className="font-black text-amber-300">Financial & Connection Actions</h3>
+            {canWriteFinancials && (
+              <button onClick={() => setShowAddResident(true)} className="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs px-4 py-2 rounded shadow uppercase">
+                + Add Resident (Connection Fee)
+              </button>
+            )}
+          </div>
+          
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-black border border-gray-700 p-4 rounded">
               <h3 className="font-black text-green-400 mb-2">Record Donation</h3>
@@ -517,6 +502,7 @@ export default function ChairmanTab({ user }: { user: any }) {
           </div>
         </div>
       )}
+
       {showAddResident && (
         <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-3 overflow-y-auto">
           <div className="bg-gray-900 border-4 border-blue-400 rounded-xl p-5 max-w-md w-full space-y-4 my-8 shadow-2xl">
