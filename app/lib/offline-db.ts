@@ -30,7 +30,6 @@ export class IfesokanDB extends Dexie {
 
 export const db = new IfesokanDB();
 
-// This function will run on page load. It pushes queued payments to Supabase.
 export async function syncOfflineQueue() {
   if (!navigator.onLine) return;
   
@@ -38,6 +37,7 @@ export async function syncOfflineQueue() {
   if (queue.length === 0) return;
 
   let successCount = 0;
+  let failCount = 0;
 
   for (const item of queue) {
     try {
@@ -50,17 +50,21 @@ export async function syncOfflineQueue() {
         if (res.ok) {
           await db.syncQueue.delete(item.id);
           successCount++;
+        } else {
+          failCount++;
         }
       }
     } catch (e) {
-      console.error("Sync failed for item", item, e);
+      console.error('Sync failed for item', item, e);
+      failCount++;
     }
   }
   
-  // If we successfully pushed items, refresh the local cache
   if (successCount > 0) {
     await refreshLocalCache();
-    alert(`Sync Complete: ${successCount} offline payments were pushed to the server.`);
+    alert('RECOVERY SUCCESS: ' + successCount + ' offline payments were pushed to the server.');
+  } else if (failCount > 0) {
+    alert('RECOVERY WARNING: ' + failCount + ' records could not reach the server. Check network.');
   }
 }
 
@@ -75,11 +79,12 @@ export async function refreshLocalCache() {
       return data.residents;
     }
   } catch (e) {
-    console.error("Failed to refresh cache", e);
+    console.error('Failed to refresh cache', e);
   }
   return [];
 }
 
 if (typeof window !== 'undefined') {
   window.addEventListener('online', syncOfflineQueue);
+  setTimeout(syncOfflineQueue, 1000);
 }
